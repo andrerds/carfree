@@ -41,6 +41,12 @@ function withManifestCar(config) {
         },
       });
     }
+    // Obrigatório para a Car App Library: sem isto o serviço do carro quebra ao abrir.
+    if (!app['meta-data'].some((m) => m.$['android:name'] === 'androidx.car.app.minCarApiLevel')) {
+      app['meta-data'].push({
+        $: { 'android:name': 'androidx.car.app.minCarApiLevel', 'android:value': '1' },
+      });
+    }
     app.service = app.service ?? [];
     if (!app.service.some((s) => s.$['android:name'] === `${PACOTE}.CarFreeCarAppService`)) {
       app.service.push({

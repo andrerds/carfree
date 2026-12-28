@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from './useFocusEffect';
 import RmsTicker from '../components/RmsTicker';
 import ShortcutIcon from '../components/ShortcutIcon';
@@ -101,7 +102,7 @@ export default function HomeScreen({ shortcuts, onChange, onOpen, onAbout, onIns
       <View style={styles.brilho} />
       <View style={[styles.cabecalho, { paddingHorizontal: layout.margemLateral }]}>
         <View style={styles.marcaBloco}>
-          <View style={styles.logo}><Text style={styles.logoTexto}>▶</Text></View>
+          <View style={styles.logo}><Ionicons name="play" size={24} color="#17102E" /></View>
           <View>
             <Text style={[styles.titulo, { fontSize: layout.fonteTitulo }]}>CarFree</Text>
             <Text style={styles.subtitulo}>{saudacao()} • grátis, sem mensalidade</Text>
@@ -138,7 +139,7 @@ export default function HomeScreen({ shortcuts, onChange, onOpen, onAbout, onIns
                   {dominio(ultimo.url)}{posicao ? ` • parou em ${posicao}` : ''}
                 </Text>
               </View>
-              <View style={styles.play}><Text style={styles.playTexto}>▶</Text></View>
+              <View style={styles.play}><Ionicons name="play" size={24} color="#17102E" /></View>
             </Pressable>
           )}
 
@@ -223,7 +224,6 @@ const styles = StyleSheet.create({
     width: 52, height: 52, borderRadius: 16, backgroundColor: cores.amareloRms,
     alignItems: 'center', justifyContent: 'center',
   },
-  logoTexto: { color: '#17102E', fontSize: 21, fontWeight: '800' },
   titulo: { color: cores.texto, fontWeight: '800', letterSpacing: -0.4 },
   subtitulo: { color: cores.textoSuave, marginTop: 2, fontSize: 13 },
   cabecalhoDireita: { alignItems: 'flex-end', gap: 6 },
@@ -250,7 +250,6 @@ const styles = StyleSheet.create({
     width: 60, height: 60, borderRadius: 30, backgroundColor: cores.amareloRms,
     alignItems: 'center', justifyContent: 'center',
   },
-  playTexto: { color: '#17102E', fontSize: 21, fontWeight: '800' },
   secao: { color: cores.texto, fontSize: 19, fontWeight: '800', marginHorizontal: 6, marginTop: 8, marginBottom: 6 },
   grade: { flexDirection: 'row', flexWrap: 'wrap' },
   cartao: {
@@ -258,11 +257,12 @@ const styles = StyleSheet.create({
     borderRadius: raio.card, padding: 16, justifyContent: 'center', gap: 4,
   },
   pressionado: { opacity: 0.82, transform: [{ scale: 0.985 }] },
-  nome: { color: cores.texto, fontWeight: '700', marginTop: 10 },
+  // Altura fixa de 2 linhas: cartões iguais, com nome curto ou longo.
+  nome: { color: cores.texto, fontWeight: '700', marginTop: 10, lineHeight: 23, minHeight: 46 },
   endereco: { color: cores.textoFraco, fontSize: 12 },
   seloVivo: {
-    alignSelf: 'flex-start', backgroundColor: 'rgba(255,59,48,0.18)',
-    borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginTop: 6,
+    position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(255,59,48,0.18)',
+    borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3,
   },
   seloVivoTexto: { color: '#FF6B61', fontWeight: '800', fontSize: 10, letterSpacing: 1 },
   rodape: { alignItems: 'center', paddingVertical: 20, gap: 14 },

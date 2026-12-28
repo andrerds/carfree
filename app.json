@@ -6,6 +6,11 @@
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "br.com.rmscorretora.carfree",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "permissions": [
         "android.permission.INTERNET"
       ]

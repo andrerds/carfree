@@ -22,6 +22,7 @@ export default function App() {
   const [rota, setRota] = useState<Rota>({ tipo: 'home' });
   const [splashVisivel, setSplashVisivel] = useState(false);
   const estadoAnterior = useRef(AppState.currentState);
+  const voltarNavegador = useRef<(() => boolean) | null>(null);
 
   useEffect(() => {
     loadShortcuts().then(setAtalhos);
@@ -77,6 +78,7 @@ export default function App() {
         setSplashVisivel(false);
         return true;
       }
+      if (voltarNavegador.current?.()) return true;
       if (rota.tipo !== 'home') {
         setRota({ tipo: 'home' });
         return true;
@@ -111,7 +113,11 @@ export default function App() {
       )}
       {rota.tipo === 'instalar' && <InstallScreen onClose={() => setRota({ tipo: 'home' })} />}
       {rota.tipo === 'navegador' && (
-        <BrowserScreen shortcut={rota.atalho} onClose={() => setRota({ tipo: 'home' })} />
+        <BrowserScreen
+          shortcut={rota.atalho}
+          voltarRef={voltarNavegador}
+          onClose={() => setRota({ tipo: 'home' })}
+        />
       )}
       {splashVisivel && <RmsSplash onClose={() => setSplashVisivel(false)} />}
     </>
