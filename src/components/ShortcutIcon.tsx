@@ -86,7 +86,9 @@ export default function ShortcutIcon({ nome, url, tamanho = 56 }: Props) {
       {fonte ? (
         <Image
           source={{ uri: fonte }}
-          style={{ width: tamanho * 0.68, height: tamanho * 0.68 }}
+          // Ícone quadrado cheio parece maior que um redondo: área menor e
+          // cantos arredondados igualam o peso visual entre os serviços.
+          style={{ width: tamanho * 0.62, height: tamanho * 0.62, borderRadius: tamanho * 0.14 }}
           resizeMode="contain"
           onError={() => {
             const proxima = etapa + 1;

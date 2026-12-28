@@ -58,7 +58,7 @@ cd android
 ./gradlew assembleRelease              # APK em app/build/outputs/apk/release/app-release.apk
 ```
 
-> O APK de teste é assinado com a chave debug do template — serve para instalar e testar no seu aparelho. Para distribuição pública, gere uma keystore própria de release e configure a assinatura em `android/app/build.gradle` antes do `assembleRelease`.
+> Sem configurar nada, o APK sai com a chave debug do template (só para teste). O APK das Releases é assinado com a keystore própria do mantenedor, que fica fora do repositório, passada ao Gradle pelas propriedades `android.injected.signing.store.file`, `store.password`, `key.alias` e `key.password`.
 
 ### Publicar no GitHub (mantenedor)
 

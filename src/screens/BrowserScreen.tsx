@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { WebView } from 'react-native-webview';
 import type { Shortcut } from '../data/shortcuts';
 import { carregarUltimoLugar, salvarUltimoLugar } from '../data/continuar';
@@ -31,28 +33,23 @@ const SCRIPT_POSICAO = `
 })();
 `;
 
-const SCRIPT_TELA_CHEIA = `
-(function () {
-  var v = document.querySelector('video');
-  var alvo = v || document.documentElement;
-  if (alvo.requestFullscreen) alvo.requestFullscreen();
-  else if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-  true;
-})();
-`;
-
 interface Props {
   shortcut: Shortcut;
   onClose: () => void;
+  /** O botão voltar do Android sai da tela cheia antes de fechar o site. */
+  voltarRef: React.MutableRefObject<(() => boolean) | null>;
 }
 
-export default function BrowserScreen({ shortcut, onClose }: Props) {
+export default function BrowserScreen({ shortcut, onClose, voltarRef }: Props) {
   const layout = useLayoutResponsivo();
   const webRef = useRef<WebView>(null);
   const [desktop, setDesktop] = useState(false);
   const [podeVoltar, setPodeVoltar] = useState(false);
   const [podeAvancar, setPodeAvancar] = useState(false);
   const [carregando, setCarregando] = useState(true);
+  // Tela cheia é do app: esconde barras e faixa. requestFullscreen injetado
+  // não funciona (o Android exige toque dentro da própria página).
+  const [telaCheia, setTelaCheia] = useState(false);
   const [urlInicial, setUrlInicial] = useState<string | null>(null);
   const urlAtual = useRef(shortcut.url);
   const posicaoRetomar = useRef<number | undefined>(undefined);
@@ -76,6 +73,11 @@ export default function BrowserScreen({ shortcut, onClose }: Props) {
     });
     return () => { vivo = false; };
   }, [shortcut]);
+
+  useEffect(() => {
+    voltarRef.current = telaCheia ? () => { setTelaCheia(false); return true; } : null;
+    return () => { voltarRef.current = null; };
+  }, [telaCheia, voltarRef]);
 
   function registrar(url: string, posicaoSegundos?: number) {
     urlAtual.current = url;
@@ -116,7 +118,7 @@ export default function BrowserScreen({ shortcut, onClose }: Props) {
 
   const controle = (
     rotulo: string,
-    simbolo: string,
+    icone: React.ComponentProps<typeof Ionicons>['name'],
     acao: () => void,
     ativo = true,
   ) => (
@@ -131,39 +133,42 @@ export default function BrowserScreen({ shortcut, onClose }: Props) {
       accessibilityLabel={rotulo}
       accessibilityState={{ disabled: !ativo }}
     >
-      <Text style={styles.controleSimbolo}>{simbolo}</Text>
+      <Ionicons name={icone} size={24} color={cores.texto} />
       <Text style={styles.controleRotulo}>{rotulo}</Text>
     </Pressable>
   );
 
   return (
     <View style={styles.tela}>
-      <View style={[styles.barra, { paddingHorizontal: layout.margemLateral - 4 }]}>
-        <ShortcutIcon nome={shortcut.name} url={shortcut.url} tamanho={48} />
-        <View style={styles.tituloBloco}>
-          <Text style={styles.titulo} numberOfLines={1}>{shortcut.name}</Text>
-          <Text style={styles.dominio} numberOfLines={1}>{dominio}</Text>
+      {telaCheia && <StatusBar hidden />}
+      {!telaCheia && (
+        <View style={[styles.barra, { paddingHorizontal: layout.margemLateral - 4 }]}>
+          <ShortcutIcon nome={shortcut.name} url={shortcut.url} tamanho={48} />
+          <View style={styles.tituloBloco}>
+            <Text style={styles.titulo} numberOfLines={1}>{shortcut.name}</Text>
+            <Text style={styles.dominio} numberOfLines={1}>{dominio}</Text>
+          </View>
+          <Pressable
+            style={({ pressed }) => [styles.pill, desktop && styles.pillAtiva, pressed && styles.pressionado]}
+            onPress={() => setDesktop((d) => !d)}
+            accessibilityLabel="Alternar modo desktop"
+          >
+            <Text style={[styles.pillTexto, desktop && styles.pillTextoAtiva]}>
+              {desktop ? 'Desktop' : 'Celular'}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.botaoRedondo, pressed && styles.pressionado]}
+            onPress={() => Linking.openURL(urlAtual.current)}
+            accessibilityLabel="Abrir no navegador externo"
+          >
+            <Ionicons name="open-outline" size={24} color={cores.texto} />
+          </Pressable>
         </View>
-        <Pressable
-          style={({ pressed }) => [styles.pill, desktop && styles.pillAtiva, pressed && styles.pressionado]}
-          onPress={() => setDesktop((d) => !d)}
-          accessibilityLabel="Alternar modo desktop"
-        >
-          <Text style={[styles.pillTexto, desktop && styles.pillTextoAtiva]}>
-            {desktop ? 'Desktop' : 'Celular'}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.botaoRedondo, pressed && styles.pressionado]}
-          onPress={() => Linking.openURL(urlAtual.current)}
-          accessibilityLabel="Abrir no navegador externo"
-        >
-          <Text style={styles.botaoTexto}>↗</Text>
-        </Pressable>
-      </View>
+      )}
 
       {carregando && <View style={styles.progresso} />}
-      <View style={styles.webBloco}>
+      <View style={[styles.webBloco, telaCheia && styles.webCheia]}>
         {urlInicial && (
           <WebView
             ref={webRef}
@@ -200,16 +205,28 @@ export default function BrowserScreen({ shortcut, onClose }: Props) {
         )}
       </View>
 
-      {/* Controles rápidos grandes: voltar, avançar, recarregar, tela cheia, fechar. */}
-      <View style={[styles.controles, { paddingHorizontal: layout.margemLateral - 4 }]}>
-        {controle('Voltar', '‹', () => webRef.current?.goBack(), podeVoltar)}
-        {controle('Avançar', '›', () => webRef.current?.goForward(), podeAvancar)}
-        {controle('Recarregar', '⟳', () => webRef.current?.reload())}
-        {controle('Tela cheia', '⛶', () => webRef.current?.injectJavaScript(SCRIPT_TELA_CHEIA))}
-        {controle('Fechar', '✕', onClose)}
-      </View>
+      {telaCheia ? (
+        <Pressable
+          style={styles.sairTelaCheia}
+          onPress={() => setTelaCheia(false)}
+          accessibilityLabel="Sair da tela cheia"
+        >
+          <Ionicons name="contract" size={24} color={cores.texto} />
+        </Pressable>
+      ) : (
+        <>
+          {/* Controles rápidos grandes: voltar, avançar, recarregar, tela cheia, fechar. */}
+          <View style={[styles.controles, { paddingHorizontal: layout.margemLateral - 4 }]}>
+            {controle('Voltar', 'chevron-back', () => webRef.current?.goBack(), podeVoltar)}
+            {controle('Avançar', 'chevron-forward', () => webRef.current?.goForward(), podeAvancar)}
+            {controle('Recarregar', 'reload', () => webRef.current?.reload())}
+            {controle('Tela cheia', 'expand', () => setTelaCheia(true))}
+            {controle('Fechar', 'close', onClose)}
+          </View>
 
-      <RmsTicker />
+          <RmsTicker />
+        </>
+      )}
     </View>
   );
 }
@@ -224,7 +241,6 @@ const styles = StyleSheet.create({
     width: 56, height: 56, borderRadius: 28, backgroundColor: cores.vidroForte,
     borderWidth: 1, borderColor: cores.borda, alignItems: 'center', justifyContent: 'center',
   },
-  botaoTexto: { color: cores.texto, fontSize: 24, fontWeight: '800' },
   tituloBloco: { flex: 1 },
   titulo: { color: cores.texto, fontWeight: '800', fontSize: 19 },
   dominio: { color: cores.textoFraco, fontSize: 12, marginTop: 1 },
@@ -243,6 +259,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   web: { flex: 1 },
+  webCheia: { marginHorizontal: 0, marginTop: 0, marginBottom: 0, borderRadius: 0, borderWidth: 0 },
+  sairTelaCheia: {
+    position: 'absolute', left: 12, top: 12, width: 56, height: 56, borderRadius: 28,
+    backgroundColor: 'rgba(5,6,11,0.6)', borderWidth: 1, borderColor: cores.bordaLuz,
+    alignItems: 'center', justifyContent: 'center',
+  },
   carregando: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center', justifyContent: 'center', gap: 14,
@@ -256,6 +278,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   controleInativo: { opacity: 0.35 },
-  controleSimbolo: { color: cores.texto, fontSize: 22, fontWeight: '800', lineHeight: 24 },
   controleRotulo: { color: cores.textoSuave, fontSize: 11, fontWeight: '700' },
 });
