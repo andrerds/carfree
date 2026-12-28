@@ -1,0 +1,19 @@
+node_modules/
+.expo/
+/android/
+/ios/
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+.env
+.env.*
+.DS_Store
+
+# Prévias locais com ícones originais de terceiros (não redistribuir)
+design/v3-*.png
+design/v4-*.png
+
+# Build artifacts
+**/build/
+*.log

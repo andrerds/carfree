@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#05060B",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "package": "br.com.rmscorretora.carfree",
+      "permissions": [
+        "android.permission.INTERNET"
+      ]
+    },
+    "icon": "./assets/icon.png",
+    "name": "CarFree",
+    "orientation": "default",
+    "plugins": [
+      "./plugins/withCarFreeAndroidAuto.js",
+      "expo-asset"
+    ],
+    "scheme": "carfree",
+    "slug": "carfree",
+    "splash": {
+      "backgroundColor": "#05060B",
+      "image": "./assets/splash.png",
+      "resizeMode": "contain"
+    },
+    "userInterfaceStyle": "dark",
+    "version": "1.0.0"
+  }
+}

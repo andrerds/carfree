@@ -1,0 +1,1 @@
+{"description":"Espelha os atalhos do CarFree no SharedPreferences lido pelo Android Auto.","license":"MIT","main":"src/index.ts","name":"carfree-sync","version":"1.0.0"}

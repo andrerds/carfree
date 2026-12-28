@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'kotlin-android'
+  id 'maven-publish'
+}
+
+group = 'br.com.rmscorretora.carfree.sync'
+version = '1.0.0'
+
+android {
+  namespace 'br.com.rmscorretora.carfree.sync'
+  compileSdk rootProject.ext.has('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35
+
+  defaultConfig {
+    minSdk rootProject.ext.has('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
+    targetSdk rootProject.ext.has('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 35
+  }
+  lint {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation project(':expo-modules-core')
+}
