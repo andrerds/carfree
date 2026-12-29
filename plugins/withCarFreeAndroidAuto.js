@@ -91,7 +91,12 @@ function withManifestCar(config) {
       (s) => s.$['android:name'] !== `${PACOTE}.CarFreeCarAppService`);
     {
       app.service.push({
-        $: { 'android:name': `${PACOTE}.CarFreeCarAppService`, 'android:exported': 'true' },
+        $: {
+          'android:name': `${PACOTE}.CarFreeCarAppService`,
+          'android:exported': 'true',
+          'android:label': 'CarFree',
+          'android:icon': '@mipmap/ic_launcher',
+        },
         // A categoria vai no intent-filter: é por ele que o Android Auto lista o app.
         'intent-filter': [{
           action: [{ $: { 'android:name': 'androidx.car.app.CarAppService' } }],

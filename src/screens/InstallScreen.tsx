@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { instalar, ultimaRelease } from '../data/atualizacao';
+import { installSource } from '../../modules/carfree-sync/src';
 import RmsTicker from '../components/RmsTicker';
 import { cores, raio } from '../theme/cockpit';
 import { useLayoutResponsivo } from '../theme/responsivo';
@@ -41,8 +42,10 @@ const PASSOS = [
     titulo: 'Ative o CarFree na multimídia',
     texto:
       'Toque no botão "Liberar no carro" abaixo e confirme a instalação (os atalhos ' +
-      'continuam). Depois reconecte o celular e procure o CarFree na lista de aplicativos ' +
-      'do Android Auto.',
+      'continuam). Se ainda não aparecer, ligue também "Fontes desconhecidas" nas ' +
+      'configurações de desenvolvedor do Android Auto. Depois reconecte o celular e ' +
+      'procure o CarFree na lista de aplicativos do Android Auto. Na multimídia você ' +
+      'vê a biblioteca; ao tocar, o vídeo abre no celular (limite oficial do Google).',
   },
   {
     titulo: 'Toque e assista',
@@ -89,13 +92,23 @@ export default function InstallScreen({ onClose }: { onClose: () => void }) {
               try {
                 if (!release) throw new Error('sem rede');
                 await instalar(release);
-              } catch {
-                Alert.alert('Não deu para baixar', 'Confira a internet e tente de novo.');
+              } catch (e) {
+                Alert.alert(
+                  'Não deu para liberar',
+                  e instanceof Error && e.message.includes('anterior')
+                    ? 'Você está numa versão de teste mais nova que a publicada. ' +
+                      'Publique esta versão primeiro; reinstalar a antiga apagaria as correções.'
+                    : 'Confira a internet e tente de novo.',
+                );
               }
             }}
           >
             <Text style={styles.botaoLiberarTexto}>Liberar no carro</Text>
           </Pressable>
+
+          <Text style={styles.diagnostico}>
+            Diagnóstico: versão {require('../../package.json').version} • {installSource()}
+          </Text>
 
           <View style={styles.aviso}>
             <Text style={styles.avisoTitulo}>⚠️ Segurança primeiro</Text>
@@ -149,6 +162,7 @@ const styles = StyleSheet.create({
   passoTexto: { flex: 1, gap: 6 },
   passoTitulo: { color: cores.texto, fontSize: 19, fontWeight: '800' },
   paragrafo: { color: '#E8EAF2', fontSize: 16, lineHeight: 24 },
+  diagnostico: { color: cores.textoSuave, fontSize: 13, textAlign: 'center' },
   aviso: {
     backgroundColor: 'rgba(255,184,1,0.10)', borderWidth: 1,
     borderColor: 'rgba(255,184,1,0.45)', borderRadius: raio.card, padding: 20, gap: 8,

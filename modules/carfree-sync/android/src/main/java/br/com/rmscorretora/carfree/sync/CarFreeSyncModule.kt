@@ -1,6 +1,7 @@
 package br.com.rmscorretora.carfree.sync
 
 import android.content.Context
+import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -20,6 +21,24 @@ class CarFreeSyncModule : Module() {
         .edit()
         .putString("atalhos_json", json)
         .apply()
+    }
+
+    // Diagnóstico para o teste no carro: quem o Android registrou como
+    // instalador. O Android Auto só lista app templated cuja origem é
+    // confiável; mostrar isso na tela evita chute quando não aparece.
+    Function("installSource") {
+      val context = appContext.reactContext ?: return@Function "desconhecida"
+      try {
+        if (Build.VERSION.SDK_INT >= 30) {
+          val info = context.packageManager.getInstallSourceInfo(context.packageName)
+          "instalador=${info.installingPackageName ?: "-"}; origem=${info.initiatingPackageName ?: "-"}"
+        } else {
+          @Suppress("DEPRECATION")
+          "instalador=${context.packageManager.getInstallerPackageName(context.packageName) ?: "-"}"
+        }
+      } catch (e: Exception) {
+        "desconhecida"
+      }
     }
   }
 }
