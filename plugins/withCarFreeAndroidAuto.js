@@ -3,7 +3,14 @@ const path = require('path');
 const { withAndroidManifest, withAppBuildGradle, withDangerousMod } = require('@expo/config-plugins');
 
 const PACOTE = 'br.com.rmscorretora.carfree.car';
-const ARQUIVOS_KOTLIN = ['CarFreeCarAppService.kt', 'CarFreeSession.kt', 'BibliotecaScreen.kt', 'NavegadorScreen.kt', 'Teclado.kt'];
+const ARQUIVOS_KOTLIN = [
+  'CarFreeCarAppService.kt',
+  'CarFreeSession.kt',
+  'BibliotecaScreen.kt',
+  'NavegadorScreen.kt',
+  'Busca.kt',
+  'Teclado.kt',
+];
 
 /** Copia o módulo Android Auto (Kotlin) para o projeto Android gerado pelo prebuild. */
 function withArquivosCar(config) {
@@ -37,6 +44,9 @@ function withArquivosCar(config) {
           'M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z',
         car_ic_computador:
           'M21,2H3c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h7v2H8v2h8v-2h-2v-2h7c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM21,16H3V4h18v12z',
+        car_ic_busca:
+          'M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z',
+        car_ic_continuar: 'M8,5v14l11,-7z',
       };
       for (const [nome, caminho] of Object.entries(ICONES)) {
         fs.writeFileSync(

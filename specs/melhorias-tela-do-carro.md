@@ -38,7 +38,9 @@ Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que
 
 ## Fase 0: correções antes de publicar
 
-> Feito na 1.3.0: 0.3 (`onRenderProcessGone`) e 0.4 (a página volta igual depois que o carro recria a tela). 0.1 e 0.2 pendentes; 0.2 conflita com a regra do `CLAUDE.md` (o vídeo não pode ficar bloqueado), então precisa de decisão.
+> Feito na 1.3.0: 0.3 (`onRenderProcessGone`) e 0.4 (a página volta igual depois que o carro recria a tela).
+>
+> Feito na 1.4.0: 0.1 e 0.2. O 0.2 saiu como a regra do `CLAUDE.md` pede: sem a permissão de velocidade aparece um lembrete no topo com o botão **"Permitir"** (pede de novo), e o vídeo continua tocando; o aviso não bloqueia nada.
 
 | # | Entrega | Aceite |
 |---|---------|--------|
@@ -49,7 +51,9 @@ Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que
 
 ## Fase 1: pacote rápido
 
-> Feito na 1.3.0: 1.1 (barra e "Abrindo…"), 1.2 (recarregar) e 1.3 (versão computador ou celular, guardada). 1.4 pendente.
+> Feito na 1.3.0: 1.1 (barra e "Abrindo…"), 1.2 (recarregar) e 1.3 (versão computador ou celular, guardada).
+>
+> Feito na 1.4.0: 1.4. A biblioteca ganhou o cartão **"Site ou busca"**; ele abre uma página desenhada na própria tela do carro, com campo de texto e o teclado atual. A regra vive em `src/data/busca.ts` (com teste) e em `plugins/android-auto/Busca.kt`.
 
 | # | Entrega | Aceite (observado no DHU) |
 |---|---------|---------------------------|
@@ -65,6 +69,8 @@ Regra de 1.4: texto sem espaço e com ponto vira `https://<texto>`; o resto vira
 | # | Entrega | Aceite |
 |---|---------|--------|
 | 2.1 | Continuar assistindo: guarda URL, título e segundo no `SharedPreferences`; aparece como primeiro item, com miniatura quando for YouTube | Fechar e reabrir o app volta ao mesmo vídeo, perto do mesmo ponto |
+
+> Feito na 1.4.0 (parcial): o carro grava URL e título em `ultimo_json` e a biblioteca mostra o cartão **"Continuar: título"** antes do "Site ou busca". Falta o segundo do vídeo e a miniatura do YouTube.
 | 2.2 | Enviar do celular: em "Compartilhar → CarFree", opção "Abrir no carro" | Com o carro conectado, o link abre na multimídia; desconectado, o app avisa |
 
 Decisão pendente antes da Fase 2: o celular e o carro dividem o mesmo "continuar de onde parou" (`src/data/continuar.ts`) ou cada um guarda o seu. Recomendação: dividir.

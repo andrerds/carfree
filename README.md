@@ -17,7 +17,7 @@ O app não hospeda vídeo nenhum, não contorna login nem pagamento de ninguém 
 - **Continue de onde parou**: o app guarda a página exata onde você saiu e, quando o player permite, o segundo do vídeo; ao reabrir, volta para lá e tenta retomar no ponto certo.
 - **Controles rápidos grandes** no navegador: voltar, avançar, recarregar, tela cheia e fechar — alvos de toque amplos, leitura em relance.
 - **Responsivo para carro de verdade**: compacta (< 600dp, 2 colunas), média (600–1023dp, 3 colunas) e larga/panorâmica (≥ 1024dp, 4–5 colunas), no celular e na multimídia, sem nada cortado.
-- **Android Auto**: a mesma biblioteca aparece na tela do carro; tocar abre o site ali mesmo, num navegador próprio com teclado (maiúsculas, símbolos e acentos), barra de carregamento, **recarregar** e **versão computador ou celular**.
+- **Android Auto**: a mesma biblioteca aparece na tela do carro; tocar abre o site ali mesmo, num navegador próprio com teclado (maiúsculas, símbolos e acentos), barra de carregamento, **recarregar** e **versão computador ou celular**. Tem também **Site ou busca** (digita o endereço ou o que quer ver, sem precisar de atalho) e o cartão **Continuar**, que volta à última página vista no carro.
 
 - **Compartilhar para o CarFree**: no YouTube (ou outro app), toque em "Compartilhar", escolha CarFree e confirme.
 - **Atualização dentro do app**: ele consulta as releases deste repositório e avisa quando há versão nova.

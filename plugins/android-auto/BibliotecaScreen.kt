@@ -106,15 +106,58 @@ class BibliotecaScreen(
     return limite.coerceIn(2, 40)
   }
 
+  /** Ícone branco gerado pelo plugin (res/drawable). */
+  private fun icone(nome: String): CarIcon? {
+    val id = carContext.resources.getIdentifier(nome, "drawable", carContext.packageName)
+    return if (id == 0) null else CarIcon.Builder(IconCompat.createWithResource(carContext, id)).build()
+  }
+
+  /** Última página vista no carro, para o cartão "Continuar assistindo". */
+  private fun lerUltimo(): Pair<String, String>? {
+    val json = carContext.getSharedPreferences("carfree", Context.MODE_PRIVATE)
+      .getString(CHAVE_ULTIMO, null) ?: return null
+    return try {
+      val item = org.json.JSONObject(json)
+      val url = item.optString("url")
+      if (!url.startsWith("http")) null
+      else url to item.optString("titulo").ifBlank { url }
+    } catch (e: Exception) {
+      null
+    }
+  }
+
   override fun onGetTemplate(): Template {
     val atalhos = lerAtalhos().take(40)
     val limite = limiteDoHost()
     val inicioSeguro = inicio.coerceAtMost(atalhos.size)
     val restantes = atalhos.drop(inicioSeguro)
-    val temProxima = restantes.size > limite
-    val visiveis = if (temProxima) restantes.take(limite - 1) else restantes
 
     val lista = ItemList.Builder()
+    // Primeira página: atalho para a barra "Site ou busca" e, se houver, o
+    // cartão "Continuar assistindo" (mesma página e mesmo ponto de antes).
+    var fixos = 0
+    if (inicioSeguro == 0) {
+      lerUltimo()?.let { (url, titulo) ->
+        val curto = if (titulo.length > 34) titulo.take(33).trimEnd() + "…" else titulo
+        val item = GridItem.Builder()
+          .setTitle("Continuar: $curto")
+          .setOnClickListener { screenManager.push(NavegadorScreen(carContext, url)) }
+        icone("car_ic_continuar")?.let { item.setImage(it, GridItem.IMAGE_TYPE_LARGE) }
+        lista.addItem(item.build())
+        fixos++
+      }
+      val busca = GridItem.Builder()
+        .setTitle("Site ou busca")
+        .setOnClickListener { screenManager.push(NavegadorScreen(carContext, URL_INICIO)) }
+      icone("car_ic_busca")?.let { busca.setImage(it, GridItem.IMAGE_TYPE_LARGE) }
+      lista.addItem(busca.build())
+      fixos++
+    }
+
+    val espaco = (limite - fixos).coerceAtLeast(1)
+    val temProxima = restantes.size > espaco
+    val visiveis = if (temProxima) restantes.take(espaco - 1) else restantes
+
     visiveis.forEach { atalho ->
       garantirIcone(atalho)
       val item = GridItem.Builder().setTitle(atalho.nome).setOnClickListener { abrir(atalho) }

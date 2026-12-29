@@ -58,9 +58,49 @@ private const val LIBERAR = "Liberar vídeo"
 /** Texto enquanto a página carrega, para o toque não virar tela preta. */
 private const val ABRINDO = "Abrindo…"
 
+/**
+ * Sem a permissão de velocidade o carro não sabe que está andando: o aviso de
+ * movimento não aparece. É só um lembrete, com botão; o vídeo continua.
+ */
+private const val SEM_PERMISSAO =
+  "Sem permissão de velocidade: o aviso de movimento não aparece. Toque em Permitir."
+private const val PERMITIR = "Permitir"
+
+/** Página inicial "Site ou busca" (a biblioteca não tem campo de texto). */
+const val URL_INICIO = "https://inicio.carfree/"
+
 /** Preferências do app no celular; o carro lê e grava aqui. */
 private const val PREFS = "carfree"
 private const val CHAVE_DESKTOP = "modo_desktop"
+/** Última página vista no carro, para o cartão "Continuar assistindo". */
+const val CHAVE_ULTIMO = "ultimo_json"
+
+/** Página desenhada na tela do carro: digita o endereço ou a busca. */
+private val HTML_INICIO = """
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#0f1118;color:#fff;font-family:sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  h1{font-size:26px;font-weight:600;margin:0}
+  p{font-size:15px;color:#9aa0b4;margin:0;max-width:70%;text-align:center}
+  input{width:70%;max-width:640px;font-size:22px;padding:14px 18px;border-radius:10px;
+        border:2px solid #3a6edc;background:#1b1e2a;color:#fff;outline:none}
+</style></head><body>
+<h1>Site ou busca</h1>
+<p>Toque no campo para abrir o teclado. Endereço (pluto.tv) ou o que quer ver
+(jogo do flamengo). Depois toque em Buscar.</p>
+<input id="q" type="search" placeholder="pluto.tv" autocomplete="off">
+<script>
+  function ir() {
+    var campo = document.getElementById('q');
+    if (campo.value.trim()) CarFreeBusca.ir(campo.value);
+  }
+  document.getElementById('q').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); ir(); }
+  });
+  window.__carfreeBusca = ir;
+</script></body></html>
+""".trimIndent()
 
 /** Navegador de computador: os sites abrem no layout largo. */
 private const val UA_COMPUTADOR =
@@ -121,6 +161,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   /** Passageiro já liberou o vídeo nesta tela: o aviso não volta. */
   private var liberado = false
   private var carregando: View? = null
+  private var permissao: View? = null
   private var modoDesktop = false
   private var uaMovel = ""
   private var superficie: SurfaceContainer? = null
@@ -162,17 +203,18 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         desmontar()
       }
     })
-    if (semPermissao) {
-      // O pedido aparece no celular.
-      carContext.requestPermissions(listOf(PERMISSAO_VELOCIDADE)) { concedidas, _ ->
-        if (concedidas.contains(PERMISSAO_VELOCIDADE)) {
-          semPermissao = false
-          ouvirVelocidade()
-          atualizarAviso()
-        }
+    if (semPermissao) pedirPermissao() else ouvirVelocidade()
+  }
+
+  /** Pede a permissão de novo; o pedido aparece no celular. Não trava nada. */
+  private fun pedirPermissao() {
+    carContext.requestPermissions(listOf(PERMISSAO_VELOCIDADE)) { concedidas, _ ->
+      if (concedidas.contains(PERMISSAO_VELOCIDADE)) {
+        semPermissao = false
+        permissao?.visibility = View.GONE
+        ouvirVelocidade()
+        atualizarAviso()
       }
-    } else {
-      ouvirVelocidade()
     }
   }
 
@@ -228,6 +270,39 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       carContext.resources.getIdentifier(nome, "drawable", carContext.packageName),
     ),
   ).build()
+
+  /** A página inicial é desenhada aqui; o resto é site de verdade. */
+  private fun carregar(w: WebView, destino: String) {
+    if (destino == URL_INICIO) {
+      w.loadDataWithBaseURL(destino, HTML_INICIO, "text/html", "utf-8", null)
+    } else {
+      w.loadUrl(destino)
+    }
+  }
+
+  /**
+   * Guarda a página para o cartão "Continuar assistindo" da biblioteca.
+   * O título vem do próprio site; se não vier, fica o endereço.
+   */
+  private fun salvarUltimoLugar(endereco: String, w: WebView) {
+    if (endereco == URL_INICIO || !endereco.startsWith("http")) return
+    w.evaluateJavascript("document.title") { valor ->
+      val titulo = try {
+        org.json.JSONArray("[$valor]").optString(0)
+      } catch (e: Exception) {
+        ""
+      }
+      val prefs = carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      prefs.edit().putString(
+        CHAVE_ULTIMO,
+        JSONObject()
+          .put("url", endereco)
+          .put("titulo", titulo.ifBlank { endereco }.take(120))
+          .put("quando", System.currentTimeMillis())
+          .toString(),
+      ).apply()
+    }
+  }
 
   /** Recarrega a página atual sem perder a tela. */
   private fun recarregarPagina() {
@@ -292,6 +367,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         carregando?.visibility = View.GONE
         paginaAtual = url to endereco
         view.evaluateJavascript(OUVIR_CAMPOS, null)
+        salvarUltimoLugar(endereco, view)
         atualizarAviso()
       }
 
@@ -308,6 +384,19 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         main.post { teclado?.visibility = View.VISIBLE }
       }
     }, "CarFreeTeclado")
+    // A página inicial="Site ou busca" manda o texto digitado por aqui.
+    w.addJavascriptInterface(object {
+      @JavascriptInterface
+      fun ir(texto: String) {
+        val destino = urlOuBusca(texto)
+        if (destino.isEmpty()) return
+        main.post {
+          teclado?.visibility = View.GONE
+          carregando?.visibility = View.VISIBLE
+          web?.loadUrl(destino)
+        }
+      }
+    }, "CarFreeBusca")
     w.webChromeClient = object : WebChromeClient() {
       private var fechar: CustomViewCallback? = null
 
@@ -372,9 +461,33 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24 },
       )
     }
+    // Lembrete de permissão: fica no topo, discreto, e não interrompe o vídeo.
+    val avisoPermissao = LinearLayout(p.context).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      setBackgroundColor(Color.argb(220, 20, 22, 30))
+      setPadding(24, 8, 24, 8)
+      addView(
+        TextView(p.context).apply {
+          setTextColor(Color.WHITE)
+          textSize = 15f
+          text = SEM_PERMISSAO
+        },
+        LinearLayout.LayoutParams(0, -2, 1f),
+      )
+      addView(
+        Button(p.context).apply {
+          text = PERMITIR
+          setOnClickListener { pedirPermissao() }
+        },
+        LinearLayout.LayoutParams(-2, -2),
+      )
+      visibility = if (semPermissao) View.VISIBLE else View.GONE
+    }
     val teclas = criarTeclado(p.context, ::digitar).apply { visibility = View.GONE }
     frame.addView(w)
     frame.addView(teclas, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    frame.addView(avisoPermissao, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
     frame.addView(carregandoPainel, FrameLayout.LayoutParams(-1, -1))
     frame.addView(painel, FrameLayout.LayoutParams(-1, -1))
     p.setContentView(frame)
@@ -385,9 +498,11 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     aviso = painel
     teclado = teclas
     carregando = carregandoPainel
+    permissao = avisoPermissao
     aplicarAreaVisivel()
-    // Se o carro recriou a tela, a página continua onde estava.
-    w.loadUrl(paginaAtual?.takeIf { it.first == url }?.second ?: url)
+    // Se o carro recriou a tela, a página continua onde estava. A tela de
+    // busca sempre abre limpa, com o campo vazio.
+    carregar(w, if (url == URL_INICIO) URL_INICIO else paginaAtual?.takeIf { it.first == url }?.second ?: url)
     atualizarAviso()
   }
 
@@ -424,7 +539,12 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         null,
       )
       ENVIAR -> {
-        apertar(w, KeyEvent.KEYCODE_ENTER)
+        // Na tela de busca quem decide o destino é a própria página.
+        if (w.url == URL_INICIO) {
+          w.evaluateJavascript("window.__carfreeBusca && window.__carfreeBusca()", null)
+        } else {
+          apertar(w, KeyEvent.KEYCODE_ENTER)
+        }
         teclado?.visibility = View.GONE
       }
       // execCommand dispara os eventos "input" que os sites esperam.
@@ -466,6 +586,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     aviso = null
     teclado = null
     carregando = null
+    permissao = null
     telaCheia = null
     raiz = null
     apresentacao?.dismiss()
