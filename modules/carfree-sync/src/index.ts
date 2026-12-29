@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 
 interface NativeSync {
   setShortcutsJson(json: string): void;
+  installSource(): string;
 }
 
 const nativeModule = requireOptionalNativeModule<NativeSync>('CarFreeSync');
@@ -12,5 +13,14 @@ export function syncShortcutsToCar(shortcuts: unknown): void {
     nativeModule?.setShortcutsJson(JSON.stringify(shortcuts));
   } catch {
     // No Expo Go / web o módulo nativo não existe: o app segue funcionando no celular.
+  }
+}
+
+/** Origem de instalação registrada pelo Android (diagnóstico do carro). */
+export function installSource(): string {
+  try {
+    return nativeModule?.installSource() ?? 'desconhecida';
+  } catch {
+    return 'desconhecida';
   }
 }

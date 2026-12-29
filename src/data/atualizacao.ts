@@ -34,6 +34,11 @@ export async function ultimaRelease(): Promise<Release | null> {
  * Android Auto só lista apps instalados assim (documentado no README).
  */
 export async function instalar(release: Release): Promise<void> {
+  // Nunca rebaixar: se o app instalado é mais novo que a última release
+  // (ex.: APK de teste), "Liberar no carro" apagaria as correções novas.
+  if (maisNova(VERSAO_ATUAL, release.versao)) {
+    throw new Error(`release ${release.versao} é anterior à instalada ${VERSAO_ATUAL}`);
+  }
   const destino = `${FileSystem.cacheDirectory}carfree-${release.versao}.apk`;
   const { status } = await FileSystem.downloadAsync(release.apk, destino);
   if (status !== 200) throw new Error(`download ${status}`);
@@ -41,6 +46,11 @@ export async function instalar(release: Release): Promise<void> {
     data: await FileSystem.getContentUriAsync(destino),
     type: 'application/vnd.android.package-archive',
     flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
-    extra: { 'android.intent.extra.INSTALLER_PACKAGE_NAME': 'com.android.vending' },
+    extra: {
+      'android.intent.extra.INSTALLER_PACKAGE_NAME': 'com.android.vending',
+      // Sem este extra, vários instaladores de sistema ignoram a origem
+      // declarada e o Android Auto continua sem listar o app.
+      'android.intent.extra.NOT_UNKNOWN_SOURCE': true,
+    },
   });
 }
