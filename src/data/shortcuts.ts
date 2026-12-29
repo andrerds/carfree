@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { syncShortcutsToCar } from '../../modules/carfree-sync/src';
+import { mesclarCanais, validarCanais } from './mesclar';
 
 export type Categoria = 'video' | 'ao-vivo' | 'musica';
 
@@ -59,6 +60,32 @@ export async function saveShortcuts(list: Shortcut[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   // Espelha no SharedPreferences que o módulo Android Auto (Kotlin) lê.
   syncShortcutsToCar(list.slice(0, LIMITE_ATALHOS_CARRO));
+}
+
+/** Canais ao vivo publicados no repositório: mudam sem precisar de APK novo. */
+const URL_CANAIS = 'https://raw.githubusercontent.com/andrerds/carfree/main/canais.json';
+const CHAVE_VISTOS = '@carfree/canais-vistos-v1';
+
+/** Devolve a biblioteca atualizada, ou null se nada mudou ou não há rede. */
+export async function atualizarCanais(): Promise<Shortcut[] | null> {
+  try {
+    const resposta = await fetch(URL_CANAIS);
+    if (!resposta.ok) return null;
+    const canais = validarCanais(await resposta.json());
+    if (canais.length === 0) return null;
+    const raw = await AsyncStorage.getItem(CHAVE_VISTOS);
+    const vistos: string[] = raw
+      ? JSON.parse(raw)
+      : DEFAULT_SHORTCUTS.filter((s) => s.categoria === 'ao-vivo').map((s) => s.id);
+    const lista = await loadShortcuts();
+    const nova = mesclarCanais(lista, canais, vistos);
+    await AsyncStorage.setItem(CHAVE_VISTOS, JSON.stringify([...new Set([...vistos, ...canais.map((c) => c.id)])]));
+    if (JSON.stringify(nova) === JSON.stringify(lista)) return null;
+    await saveShortcuts(nova);
+    return nova;
+  } catch {
+    return null;
+  }
 }
 
 export function normalizeUrl(input: string): string | null {

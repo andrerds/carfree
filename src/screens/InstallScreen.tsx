@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { instalar, ultimaRelease } from '../data/atualizacao';
 import RmsTicker from '../components/RmsTicker';
 import { cores, raio } from '../theme/cockpit';
 import { useLayoutResponsivo } from '../theme/responsivo';
@@ -39,11 +40,9 @@ const PASSOS = [
   {
     titulo: 'Ative o CarFree na multimídia',
     texto:
-      'Na tela do carro, abra a lista de aplicativos do Android Auto e procure o ' +
-      'CarFree. Atenção: num carro, o Android Auto só mostra este tipo de app quando ele ' +
-      'é instalado pelo Google Play (inclusive teste interno). Instalado pelo APK, pode ' +
-      'não aparecer, e a opção "Fontes desconhecidas" não resolve. No celular, o CarFree ' +
-      'funciona normalmente.',
+      'Toque no botão "Liberar no carro" abaixo e confirme a instalação (os atalhos ' +
+      'continuam). Depois reconecte o celular e procure o CarFree na lista de aplicativos ' +
+      'do Android Auto.',
   },
   {
     titulo: 'Toque e assista',
@@ -83,6 +82,21 @@ export default function InstallScreen({ onClose }: { onClose: () => void }) {
             </View>
           ))}
 
+          <Pressable
+            style={styles.botaoLiberar}
+            onPress={async () => {
+              const release = await ultimaRelease();
+              try {
+                if (!release) throw new Error('sem rede');
+                await instalar(release);
+              } catch {
+                Alert.alert('Não deu para baixar', 'Confira a internet e tente de novo.');
+              }
+            }}
+          >
+            <Text style={styles.botaoLiberarTexto}>Liberar no carro</Text>
+          </Pressable>
+
           <View style={styles.aviso}>
             <Text style={styles.avisoTitulo}>⚠️ Segurança primeiro</Text>
             <Text style={styles.paragrafo}>
@@ -100,6 +114,11 @@ export default function InstallScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  botaoLiberar: {
+    minHeight: 56, borderRadius: raio.pill, backgroundColor: cores.amareloRms,
+    alignItems: 'center', justifyContent: 'center', marginVertical: 8,
+  },
+  botaoLiberarTexto: { color: '#17102E', fontWeight: '800', fontSize: 16 },
   tela: { flex: 1, backgroundColor: cores.fundo },
   brilho: {
     position: 'absolute', width: 420, height: 420, borderRadius: 210,

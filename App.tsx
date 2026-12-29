@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Linking } from 'react-native';
+import { Alert, AppState, BackHandler, Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import HomeScreen from './src/screens/HomeScreen';
 import BrowserScreen from './src/screens/BrowserScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import InstallScreen from './src/screens/InstallScreen';
+import { instalar, Release, ultimaRelease } from './src/data/atualizacao';
 import RmsSplash, { SPLASH_INTERVALO_MINIMO_MS } from './src/components/RmsSplash';
-import { DEFAULT_SHORTCUTS, loadShortcuts, saveShortcuts, Shortcut } from './src/data/shortcuts';
+import {
+  atualizarCanais, DEFAULT_SHORTCUTS, loadShortcuts, normalizeUrl, saveShortcuts, Shortcut,
+} from './src/data/shortcuts';
 
 const CHAVE_ULTIMO_SPLASH = 'carfree:ultimo-splash-rms';
 
@@ -17,6 +20,17 @@ type Rota =
   | { tipo: 'instalar' }
   | { tipo: 'navegador'; atalho: Shortcut };
 
+function oferecerAtualizacao(release: Release) {
+  Alert.alert(`Nova versão ${release.versao}`, 'Atualizar agora? Seus atalhos continuam.', [
+    { text: 'Depois', style: 'cancel' },
+    {
+      text: 'Atualizar',
+      onPress: () => instalar(release).catch(() =>
+        Alert.alert('Não deu para atualizar', 'Confira a internet e tente de novo.')),
+    },
+  ]);
+}
+
 export default function App() {
   const [atalhos, setAtalhos] = useState<Shortcut[]>(DEFAULT_SHORTCUTS);
   const [rota, setRota] = useState<Rota>({ tipo: 'home' });
@@ -25,7 +39,14 @@ export default function App() {
   const voltarNavegador = useRef<(() => boolean) | null>(null);
 
   useEffect(() => {
-    loadShortcuts().then(setAtalhos);
+    ultimaRelease().then((release) => release?.nova && oferecerAtualizacao(release));
+  }, []);
+
+  useEffect(() => {
+    loadShortcuts()
+      .then(setAtalhos)
+      .then(atualizarCanais)
+      .then((lista) => lista && setAtalhos(lista));
   }, []);
 
   // Banner RMS de tela toda (3s) a cada troca/voltar ao app.
@@ -50,12 +71,34 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  // "Compartilhar > CarFree". Qualquer app pode abrir este link, por isso pergunta antes.
+  const oferecerAtalho = useCallback((link: string, titulo: string) => {
+    const url = normalizeUrl(link);
+    if (!url) return;
+    const nome = titulo.trim().slice(0, 60) || new URL(url).hostname.replace(/^www\./, '');
+    Alert.alert('Adicionar atalho?', `${nome}\n${url}`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Adicionar',
+        onPress: async () => {
+          const lista = await loadShortcuts();
+          if (lista.some((s) => s.url === url)) return;
+          const nova = [...lista, { id: `custom-${Date.now()}`, name: nome, url, custom: true }];
+          setAtalhos(nova);
+          saveShortcuts(nova);
+        },
+      },
+    ]);
+  }, []);
+
   // Deep link vindo da tela do carro: carfree://abrir?url=...&nome=...
   const tratarUrl = useCallback(({ url }: { url: string }) => {
     try {
       const u = new URL(url);
       const destino = u.searchParams.get('url');
-      if (destino && /^https?:\/\//.test(destino)) {
+      if (destino && url.startsWith('carfree://adicionar')) {
+        oferecerAtalho(destino, u.searchParams.get('nome') ?? '');
+      } else if (destino && /^https?:\/\//.test(destino)) {
         setRota({
           tipo: 'navegador',
           atalho: { id: 'carro', name: u.searchParams.get('nome') ?? 'Site', url: destino },
@@ -64,7 +107,7 @@ export default function App() {
     } catch {
       // URL inválida: ignora.
     }
-  }, []);
+  }, [oferecerAtalho]);
 
   useEffect(() => {
     Linking.getInitialURL().then((url) => url && tratarUrl({ url }));
