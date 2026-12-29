@@ -17,7 +17,7 @@ O app não hospeda vídeo nenhum, não contorna login nem pagamento de ninguém 
 - **Continue de onde parou**: o app guarda a página exata onde você saiu e, quando o player permite, o segundo do vídeo; ao reabrir, volta para lá e tenta retomar no ponto certo.
 - **Controles rápidos grandes** no navegador: voltar, avançar, recarregar, tela cheia e fechar — alvos de toque amplos, leitura em relance.
 - **Responsivo para carro de verdade**: compacta (< 600dp, 2 colunas), média (600–1023dp, 3 colunas) e larga/panorâmica (≥ 1024dp, 4–5 colunas), no celular e na multimídia, sem nada cortado.
-- **Android Auto**: a mesma biblioteca aparece na tela do carro, com ícone original de cada serviço; tocar abre o site no CarFree do celular, já na página de onde você parou.
+- **Android Auto**: a mesma biblioteca aparece na tela do carro; tocar abre o site ali mesmo, num navegador próprio com teclado (maiúsculas, símbolos e acentos).
 
 - **Compartilhar para o CarFree**: no YouTube (ou outro app), toque em "Compartilhar", escolha CarFree e confirme.
 - **Atualização dentro do app**: ele consulta as releases deste repositório e avisa quando há versão nova.
@@ -34,7 +34,7 @@ A propaganda é só da **RMS Corretora** — planos de saúde e seguros auto, re
 
 ## ⚠️ Segurança ao dirigir
 
-Vídeo e direção não combinam. **Use com o carro parado ou deixe o passageiro operar.** O motorista mantém os olhos na estrada. O app foi desenhado para leitura rápida (alvos grandes, alto contraste, poucos elementos por tela), mas nenhuma interface substitui atenção.
+Vídeo e direção não combinam. **Na tela do carro, com o veículo em movimento aparece um aviso e o vídeo pausa** (quando ele informa a velocidade). Quem está na tela toca em "Liberar vídeo" e o vídeo volta. O motorista mantém os olhos na estrada. O app foi desenhado para leitura rápida (alvos grandes, alto contraste, poucos elementos por tela), mas nenhuma interface substitui atenção.
 
 ## Como instalar no carro (passo a passo)
 
@@ -47,9 +47,9 @@ Este app é distribuído por **APK direto, fora da Play Store**. O motivo: as re
 3. **Monte sua biblioteca** — abra o CarFree: YouTube, canais ao vivo e outros já vêm prontos, com o ícone original de cada serviço. Toque em "Adicionar atalho" para colocar os seus sites e faça login nas suas contas uma vez, aqui no celular.
 4. **Conecte o celular ao carro** — carro ligado e parado (no P), conecte do jeito que você já usa o Android Auto: cabo USB ou sem fio, se o seu carro tiver.
 5. **Libere e abra no carro** — no app, em **Instalar no carro**, toque em **Liberar no carro** e confirme. O CarFree se reinstala declarando a Play Store como origem, porque o Android Auto só lista apps instalados assim; ele **não** foi revisado pela Play Store. Os atalhos continuam. Depois reconecte o celular e procure o CarFree no Android Auto. As atualizações feitas pelo próprio app mantêm essa marcação.
-6. **Toque e assista** — na multimídia, toque no atalho: ele abre no CarFree do celular, na página certa, e da próxima vez continua de onde você parou. Com o carro andando, quem opera é o passageiro.
+6. **Toque e assista** — na multimídia, toque no atalho: o site abre na própria tela do carro. Na primeira vez, autorize no celular o acesso à velocidade do carro. Com o carro em movimento, o vídeo pausa e aparece um aviso; toque em "Liberar vídeo" para assistir.
 
-> **Limitação honesta do Android oficial:** a biblioteca oficial do Android Auto (Car App Library) não tem template de WebView/vídeo, então **vídeo projetado direto na multimídia e celular como controle remoto/mouse do carro não são possíveis pelo caminho oficial**. Quem promete isso usa atalhos não oficiais que quebram a cada atualização do Android Auto. O CarFree entrega o melhor equivalente estável: biblioteca completa na tela do carro + abertura imediata no celular, continuando de onde você parou.
+> **Como funciona na multimídia:** o app usa o template de navegação da Car App Library, que entrega uma `Surface`; sobre ela desenhamos um `WebView`. Alguns sites podem recusar login ou reprodução em navegador embutido. O aviso de movimento só aparece quando o veículo informa a velocidade, e o próprio passageiro pode liberar o vídeo.
 
 ## Como compilar
 
@@ -86,7 +86,7 @@ npx expo run:android
 - **Responsivo:** breakpoints em `src/theme/responsivo.ts` (compacta/média/larga-panorâmica) — grade, ícones e fontes mudam por largura, alvos sempre ≥ 56dp.
 - **Continue de onde parou:** `src/data/continuar.ts` guarda atalho + URL exata + segundo do vídeo (lido do player a cada 5s por script genérico nosso, sem contornar nada).
 - **Sincronização:** o módulo local `modules/carfree-sync` (Kotlin) espelha os atalhos no `SharedPreferences` sempre que a biblioteca muda.
-- **Carro:** módulo Android Auto em Kotlin (`CarAppService` + `Session` + `Screen`, em `plugins/android-auto/`), injetado no projeto pelo config plugin `plugins/withCarFreeAndroidAuto.js` durante o `prebuild`. A tela do carro lê o mesmo `SharedPreferences` — a biblioteca é uma só.
+- **Carro:** módulo Android Auto em Kotlin (`CarAppService` + `Session` + `Screen`, navegador e teclado, em `plugins/android-auto/`), injetado no projeto pelo config plugin `plugins/withCarFreeAndroidAuto.js` durante o `prebuild`. A tela do carro lê o mesmo `SharedPreferences` — a biblioteca é uma só.
 - **Design cockpit moderno:** fundo preto-azulado profundo com brilho ambiente roxo RMS, cards de vidro escuro com borda luminosa, uma única cor de voltagem (amarelo RMS `#FFB801`) nos pontos de ação — inspirado nos cockpits atuais (Android Auto Material 3 Expressive, Tesla/Rivian, Mercedes MBUX/BMW iDrive). Tokens em `src/theme/cockpit.ts`.
 - **Ícones originais dos serviços:** cada atalho mostra o ícone real do serviço, carregado em tempo de execução do próprio domínio — como um navegador faz com o favicon da aba (`src/components/ShortcutIcon.tsx`; no carro, o módulo Kotlin busca o mesmo favicon). **Nenhum logo de terceiro é embutido neste repositório.**
 - **Logo RMS:** arquivo oficial da RMS Corretora em `assets/rms-logo.png` (e `rms-logo-claro.png`, o mesmo logo com a assinatura em branco para fundo escuro), usado no banner de 3s e na faixa.
