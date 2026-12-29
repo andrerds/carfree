@@ -1,15 +1,17 @@
 package br.com.rmscorretora.carfree.car
 
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.Display
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.GridItem
+import androidx.car.app.model.GridTemplate
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.MessageTemplate
-import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import android.graphics.BitmapFactory
 import androidx.car.app.model.CarIcon
@@ -40,6 +42,14 @@ class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
   private val buscando = mutableSetOf<String>()
   private val executor = Executors.newFixedThreadPool(4)
 
+  // Um GridItem não pode ter onClickListener enquanto está "carregando" (sem
+  // imagem), então usamos o ícone do próprio app como estado inicial e
+  // trocamos pelo favicon assim que ele chega.
+  private val iconePadrao: CarIcon by lazy {
+    val resId = carContext.resources.getIdentifier("ic_launcher", "mipmap", carContext.packageName)
+    CarIcon.Builder(IconCompat.createWithResource(carContext, resId)).build()
+  }
+
   private fun garantirIcone(atalho: Atalho) {
     val host = try { Uri.parse(atalho.url).host ?: return } catch (e: Exception) { return }
     synchronized(buscando) {
@@ -68,17 +78,14 @@ class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
     val lista = ItemList.Builder()
     lerAtalhos().take(40).forEach { atalho ->
       garantirIcone(atalho)
-      val linha = Row.Builder()
-        .setTitle(atalho.nome)
-        .addText(atalho.url.removePrefix("https://").removePrefix("http://"))
-        .setOnClickListener { abrir(atalho) }
+      val item = GridItem.Builder().setTitle(atalho.nome).setOnClickListener { abrir(atalho) }
       val host = try { Uri.parse(atalho.url).host } catch (e: Exception) { null }
-      val icone = synchronized(buscando) { if (host != null) icones[host] else null }
-      if (icone != null) linha.setImage(icone)
-      lista.addItem(linha.build())
+      val icone = synchronized(buscando) { if (host != null) icones[host] else null } ?: iconePadrao
+      item.setImage(icone, GridItem.IMAGE_TYPE_LARGE)
+      lista.addItem(item.build())
     }
 
-    return ListTemplate.Builder()
+    return GridTemplate.Builder()
       .setTitle("CarFree — grátis, sem mensalidade")
       .setHeaderAction(Action.APP_ICON)
       .setSingleList(lista.build())
@@ -97,7 +104,11 @@ class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     try {
-      carContext.startActivity(intent)
+      // A tela do carro é um display virtual: sem apontar o display padrão,
+      // o Android nega a abertura da Activity com "Permission Denial ...
+      // launchDisplayId=<id do carro>". Forçamos a tela do celular.
+      val opcoes = ActivityOptions.makeBasic().apply { launchDisplayId = Display.DEFAULT_DISPLAY }
+      carContext.startActivity(intent, opcoes.toBundle())
     } catch (e: Exception) {
       // Alguns hosts bloqueiam abrir activity a partir do carro: só avisamos.
     }
