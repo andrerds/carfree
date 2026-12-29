@@ -30,10 +30,20 @@ function withArquivosCar(config) {
       );
       const resDrawable = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/res/drawable');
       fs.mkdirSync(resDrawable, { recursive: true });
-      fs.writeFileSync(
-        path.join(resDrawable, 'car_ic_atalhos.xml'),
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n  <path android:fillColor="#FFFFFF" android:pathData="M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z" />\n</vector>\n',
-      );
+      // Ícones brancos da ActionStrip (o host só aceita ícone, exceto um botão de texto).
+      const ICONES = {
+        car_ic_atalhos: 'M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z',
+        car_ic_recarregar:
+          'M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z',
+        car_ic_computador:
+          'M21,2H3c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h7v2H8v2h8v-2h-2v-2h7c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM21,16H3V4h18v12z',
+      };
+      for (const [nome, caminho] of Object.entries(ICONES)) {
+        fs.writeFileSync(
+          path.join(resDrawable, `${nome}.xml`),
+          `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n  <path android:fillColor="#FFFFFF" android:pathData="${caminho}" />\n</vector>\n`,
+        );
+      }
       return cfg;
     },
   ]);

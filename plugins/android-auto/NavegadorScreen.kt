@@ -2,6 +2,7 @@ package br.com.rmscorretora.carfree.car
 
 import android.annotation.SuppressLint
 import android.app.Presentation
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
@@ -17,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -24,6 +26,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -51,6 +54,18 @@ private const val PERMISSAO_VELOCIDADE = "com.google.android.gms.permission.CAR_
 private const val AVISO_MOVIMENTO =
   "Carro em movimento.\n\nO vídeo é para os passageiros. Dirigir exige atenção total."
 private const val LIBERAR = "Liberar vídeo"
+
+/** Texto enquanto a página carrega, para o toque não virar tela preta. */
+private const val ABRINDO = "Abrindo…"
+
+/** Preferências do app no celular; o carro lê e grava aqui. */
+private const val PREFS = "carfree"
+private const val CHAVE_DESKTOP = "modo_desktop"
+
+/** Navegador de computador: os sites abrem no layout largo. */
+private const val UA_COMPUTADOR =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+    "Chrome/120.0.0.0 Safari/537.36"
 
 /** Pausa o que está tocando e marca para retomar quando a pessoa liberar. */
 private const val PAUSAR_VIDEO = """
@@ -105,6 +120,10 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   private var aviso: View? = null
   /** Passageiro já liberou o vídeo nesta tela: o aviso não volta. */
   private var liberado = false
+  private var carregando: View? = null
+  private var modoDesktop = false
+  private var uaMovel = ""
+  private var superficie: SurfaceContainer? = null
   private var teclado: View? = null
   private var areaVisivel: Rect? = null
   private var largura = 0
@@ -128,6 +147,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   }
 
   init {
+    modoDesktop = carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .getBoolean(CHAVE_DESKTOP, false)
     carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
     lifecycle.addObserver(object : DefaultLifecycleObserver {
       override fun onDestroy(owner: LifecycleOwner) {
@@ -173,28 +194,63 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         else -> screenManager.pop()
       }
     }.build()
-    // "Voltar" anda no histórico do site; este vai direto para a biblioteca.
+    // "Voltar" anda no histórico do site.
+    val recarregar = Action.Builder()
+      .setIcon(icone("car_ic_recarregar"))
+      .setOnClickListener { recarregarPagina() }
+      .build()
+    val versao = Action.Builder()
+      .setIcon(icone("car_ic_computador"))
+      .setOnClickListener { alternarVersao() }
+      .build()
+    // Este vai direto para a biblioteca.
     val atalhos = Action.Builder()
-      .setIcon(
-        CarIcon.Builder(
-          IconCompat.createWithResource(
-            carContext,
-            carContext.resources.getIdentifier("car_ic_atalhos", "drawable", carContext.packageName),
-          ),
-        ).build(),
-      )
+      .setIcon(icone("car_ic_atalhos"))
       .setOnClickListener { screenManager.pop() }
       .build()
     return NavigationTemplate.Builder()
-      .setActionStrip(ActionStrip.Builder().addAction(voltar).addAction(atalhos).build())
+      .setActionStrip(
+        ActionStrip.Builder()
+          .addAction(voltar)
+          .addAction(recarregar)
+          .addAction(versao)
+          .addAction(atalhos)
+          .build(),
+      )
       // PAN é o que faz o host entregar os gestos de rolagem.
       .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
       .build()
   }
 
+  private fun icone(nome: String): CarIcon = CarIcon.Builder(
+    IconCompat.createWithResource(
+      carContext,
+      carContext.resources.getIdentifier(nome, "drawable", carContext.packageName),
+    ),
+  ).build()
+
+  /** Recarrega a página atual sem perder a tela. */
+  private fun recarregarPagina() {
+    carregando?.visibility = View.VISIBLE
+    web?.reload()
+  }
+
+  /** Troca entre o site de computador e o de celular, e guarda a escolha. */
+  private fun alternarVersao() {
+    modoDesktop = !modoDesktop
+    carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .edit().putBoolean(CHAVE_DESKTOP, modoDesktop).apply()
+    web?.let { w ->
+      w.settings.userAgentString = if (modoDesktop) UA_COMPUTADOR else uaMovel
+      carregando?.visibility = View.VISIBLE
+      w.reload()
+    }
+  }
+
   @SuppressLint("SetJavaScriptEnabled")
   override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
     val surface = surfaceContainer.surface ?: return
+    superficie = surfaceContainer
     desmontar()
     val virtual = carContext.getSystemService(DisplayManager::class.java).createVirtualDisplay(
       "carfree-carro",
@@ -216,15 +272,33 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     w.settings.useWideViewPort = true
     w.settings.loadWithOverviewMode = true
     // Sem o "; wv" os sites tratam como Chrome do celular.
-    w.settings.userAgentString = w.settings.userAgentString.replace("; wv", "")
+    uaMovel = w.settings.userAgentString.replace("; wv", "")
+    w.settings.userAgentString = if (modoDesktop) UA_COMPUTADOR else uaMovel
     CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
     w.webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
         request.url.scheme != "http" && request.url.scheme != "https"
 
+      override fun onPageStarted(view: WebView, endereco: String, favicon: android.graphics.Bitmap?) {
+        carregando?.visibility = View.VISIBLE
+      }
+
+      override fun onPageCommitVisible(view: WebView, endereco: String) {
+        carregando?.visibility = View.GONE
+        atualizarAviso()
+      }
+
       override fun onPageFinished(view: WebView, endereco: String) {
+        carregando?.visibility = View.GONE
+        paginaAtual = url to endereco
         view.evaluateJavascript(OUVIR_CAMPOS, null)
         atualizarAviso()
+      }
+
+      // Se o motor da página cair, recria a tela em vez de derrubar o app.
+      override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        main.post { recriarNavegador() }
+        return true
       }
     }
     // Expõe às páginas só "abrir o teclado", sem argumentos nem retorno.
@@ -277,9 +351,31 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         },
       )
     }
+    // Barra de carregamento: mostra que o toque funcionou, em vez de tela preta.
+    val carregandoPainel = LinearLayout(p.context).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      setBackgroundColor(Color.BLACK)
+      setPadding(72, 72, 72, 72)
+      addView(
+        TextView(p.context).apply {
+          setTextColor(Color.WHITE)
+          textSize = 20f
+          text = ABRINDO
+        },
+        LinearLayout.LayoutParams(-2, -2),
+      )
+      addView(
+        ProgressBar(p.context, null, android.R.attr.progressBarStyleHorizontal).apply {
+          isIndeterminate = true
+        },
+        LinearLayout.LayoutParams(-1, -2).apply { topMargin = 24 },
+      )
+    }
     val teclas = criarTeclado(p.context, ::digitar).apply { visibility = View.GONE }
     frame.addView(w)
     frame.addView(teclas, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    frame.addView(carregandoPainel, FrameLayout.LayoutParams(-1, -1))
     frame.addView(painel, FrameLayout.LayoutParams(-1, -1))
     p.setContentView(frame)
     p.show()
@@ -288,8 +384,10 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     web = w
     aviso = painel
     teclado = teclas
+    carregando = carregandoPainel
     aplicarAreaVisivel()
-    w.loadUrl(url)
+    // Se o carro recriou a tela, a página continua onde estava.
+    w.loadUrl(paginaAtual?.takeIf { it.first == url }?.second ?: url)
     atualizarAviso()
   }
 
@@ -305,7 +403,16 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     raiz?.setPadding(area.left, area.top, largura - area.right, altura - area.bottom)
   }
 
-  override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) = desmontar()
+  override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
+    superficie = null
+    desmontar()
+  }
+
+  /** O motor da página caiu: desenha o navegador de novo, na mesma página. */
+  private fun recriarNavegador() {
+    val s = superficie ?: return
+    onSurfaceAvailable(s)
+  }
 
   private fun digitar(tecla: String) {
     val w = web ?: return
@@ -358,6 +465,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     web = null
     aviso = null
     teclado = null
+    carregando = null
     telaCheia = null
     raiz = null
     apresentacao?.dismiss()
@@ -415,5 +523,13 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     evento.source = InputDevice.SOURCE_TOUCHSCREEN
     raiz?.dispatchTouchEvent(evento)
     evento.recycle()
+  }
+
+  companion object {
+    /**
+     * Última página vista, por URL de origem. O carro às vezes recria a tela
+     * (mudança de layout); com isto ela volta na mesma página do site.
+     */
+    private var paginaAtual: Pair<String, String>? = null
   }
 }

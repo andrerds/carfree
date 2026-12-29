@@ -38,6 +38,8 @@ Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que
 
 ## Fase 0: correções antes de publicar
 
+> Feito na 1.3.0: 0.3 (`onRenderProcessGone`) e 0.4 (a página volta igual depois que o carro recria a tela). 0.1 e 0.2 pendentes; 0.2 conflita com a regra do `CLAUDE.md` (o vídeo não pode ficar bloqueado), então precisa de decisão.
+
 | # | Entrega | Aceite |
 |---|---------|--------|
 | 0.1 | Aceitar só hosts conhecidos (`HostValidator` com `hosts_allowlist_sample`; todos apenas em debug) | O DHU conecta; outro app não consegue fazer bind |
@@ -46,6 +48,8 @@ Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que
 | 0.4 | Manter a página quando o carro recria a tela | Mudar o layout não volta à URL inicial |
 
 ## Fase 1: pacote rápido
+
+> Feito na 1.3.0: 1.1 (barra e "Abrindo…"), 1.2 (recarregar) e 1.3 (versão computador ou celular, guardada). 1.4 pendente.
 
 | # | Entrega | Aceite (observado no DHU) |
 |---|---------|---------------------------|
