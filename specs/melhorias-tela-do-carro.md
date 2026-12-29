@@ -6,12 +6,26 @@ Base: 1.2.0 (navegador e teclado na multimídia). Referência de ideias: CarFlix
 
 Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que o app está fazendo.
 
+## Melhorias pedidas
+
+| Função | O que faz | Valor | Esforço | Onde |
+|---|---|---|---|---|
+| Continuar assistindo | Cartão com a capa do último vídeo, para voltar de onde parou | Alto | Médio | 2.1 |
+| Enviar do celular para o carro | Compartilha um link no celular e ele abre na tela do carro | Alto | Médio | 2.2 |
+| Barra "Site ou busca" | Digita um endereço ou pesquisa sem precisar de atalho | Alto | Baixo | 1.4 |
+| Barra de carregamento e "Abrindo…" | Mostra que o toque funcionou, em vez de tela preta | Alto | Baixo | 1.1 |
+| Recarregar | Destrava uma página que travou | Médio | Baixo | 1.2 |
+| Versão computador ou celular | Alterna o layout do site | Médio | Baixo | 1.3 |
+| Qualidade do vídeo | Automática ou máxima, útil para poupar dados | Médio | Médio | 4.1 |
+| Fila "Próximo" | Enfileira vídeos e toca em sequência | Médio | Alto | 4.2 |
+| Tema claro, escuro ou automático | Acompanha o dia e a noite do carro | Baixo | Médio | 4.3 |
+| Relógio e abas (Home, Sites, Navegador, Ajustes) | Tela inicial própria no lugar da grade padrão | Médio | Alto | 3 |
+
 ## Fora de escopo
 
 - Bloqueio de anúncios (viola os termos dos serviços).
 - Plano pago, limite de tempo ou anúncio de terceiros.
-- Afrouxar a trava de vídeo com o carro em movimento.
-- Fila "Próximo" e tema claro/escuro (reavaliar depois da Fase 3).
+- Travar o vídeo: com o carro em movimento fica só o aviso com o botão "Liberar vídeo", como já é hoje.
 - SDK legado `CarActivity` (binários proprietários em repositório MIT).
 
 ## Regras para todas as fases
@@ -19,8 +33,17 @@ Usar o CarFree na multimídia sem precisar pegar o celular, e sempre saber o que
 - Kotlin em `plugins/android-auto/`; todo arquivo novo entra em `ARQUIVOS_KOTLIN` no plugin.
 - A `ActionStrip` aceita só um botão com texto; os demais são ícones brancos em `res/drawable`, gerados pelo plugin. Máximo de 4.
 - A área desenhável é a de `onVisibleAreaChanged`, não a `Surface` inteira.
-- Toda tela nova respeita a trava (`atualizarBloqueio`).
+- Toda tela nova mantém o aviso de movimento com o botão "Liberar vídeo" (`atualizarAviso`), nunca um bloqueio.
 - Lógica pura (URL, ordenação, serialização) em funções sem Android, com um teste.
+
+## Fase 0: correções antes de publicar
+
+| # | Entrega | Aceite |
+|---|---------|--------|
+| 0.1 | Aceitar só hosts conhecidos (`HostValidator` com `hosts_allowlist_sample`; todos apenas em debug) | O DHU conecta; outro app não consegue fazer bind |
+| 0.2 | Sem permissão de velocidade, avisar e pedir de novo | Com a permissão negada, o vídeo não toca sem aviso |
+| 0.3 | Tratar `onRenderProcessGone` | Queda do renderer não derruba o app |
+| 0.4 | Manter a página quando o carro recria a tela | Mudar o layout não volta à URL inicial |
 
 ## Fase 1: pacote rápido
 
@@ -46,6 +69,14 @@ Decisão pendente antes da Fase 2: o celular e o carro dividem o mesmo "continua
 
 Home desenhada na `Surface`, com abas Início, Sites, Navegador e Ajustes e relógio. Substitui a `GridTemplate`.
 Só começa depois das fases 1 e 2 em uso no carro real. Precisa de mockup aprovado antes do código.
+
+## Fase 4: extras
+
+| # | Entrega | Aceite |
+|---|---------|--------|
+| 4.1 | Qualidade do vídeo: automática ou máxima, só onde o player permitir | A escolha vale no próximo vídeo |
+| 4.2 | Fila "Próximo": enfileirar e tocar em sequência | Ao terminar um vídeo, o próximo começa |
+| 4.3 | Tema claro, escuro ou automático (depende da Fase 3) | Automático acompanha o dia e a noite do carro |
 
 ## Riscos
 
