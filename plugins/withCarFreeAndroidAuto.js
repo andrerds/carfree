@@ -18,6 +18,10 @@ function withArquivosCar(config) {
       for (const arquivo of ARQUIVOS_KOTLIN) {
         fs.copyFileSync(path.join(__dirname, 'android-auto', arquivo), path.join(destino, arquivo));
       }
+      fs.copyFileSync(
+        path.join(__dirname, 'android-share', 'CompartilharActivity.kt'),
+        path.join(destino, 'CompartilharActivity.kt'),
+      );
       const resXml = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/res/xml');
       fs.mkdirSync(resXml, { recursive: true });
       fs.writeFileSync(
@@ -55,6 +59,21 @@ function withManifestCar(config) {
         'intent-filter': [{
           action: [{ $: { 'android:name': 'androidx.car.app.CarAppService' } }],
           category: [{ $: { 'android:name': 'androidx.car.app.category.POI' } }],
+        }],
+      });
+    }
+    app.activity = app.activity ?? [];
+    if (!app.activity.some((a) => a.$['android:name'] === `${PACOTE}.CompartilharActivity`)) {
+      app.activity.push({
+        $: {
+          'android:name': `${PACOTE}.CompartilharActivity`,
+          'android:exported': 'true',
+          'android:theme': '@android:style/Theme.NoDisplay',
+        },
+        'intent-filter': [{
+          action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
+          category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+          data: [{ $: { 'android:mimeType': 'text/plain' } }],
         }],
       });
     }

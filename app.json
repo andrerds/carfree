@@ -6,7 +6,7 @@
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "br.com.rmscorretora.carfree",
-      "versionCode": 3,
+      "versionCode": 4,
       "softwareKeyboardLayoutMode": "pan",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -14,7 +14,8 @@
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "permissions": [
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
       ]
     },
     "icon": "./assets/icon.png",
@@ -32,6 +33,6 @@
       "resizeMode": "contain"
     },
     "userInterfaceStyle": "dark",
-    "version": "1.0.2"
+    "version": "1.1.0"
   }
 }

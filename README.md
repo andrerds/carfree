@@ -19,6 +19,10 @@ O app não hospeda vídeo nenhum, não contorna login nem pagamento de ninguém 
 - **Responsivo para carro de verdade**: compacta (< 600dp, 2 colunas), média (600–1023dp, 3 colunas) e larga/panorâmica (≥ 1024dp, 4–5 colunas), no celular e na multimídia, sem nada cortado.
 - **Android Auto**: a mesma biblioteca aparece na tela do carro, com ícone original de cada serviço; tocar abre o site no CarFree do celular, já na página de onde você parou.
 
+- **Compartilhar para o CarFree**: no YouTube (ou outro app), toque em "Compartilhar", escolha CarFree e confirme.
+- **Atualização dentro do app**: ele consulta as releases deste repositório e avisa quando há versão nova.
+- **Canais atualizáveis**: a lista ao vivo vem de [`canais.json`](canais.json), sem precisar instalar APK novo.
+
 ## A única propaganda (transparência total)
 
 A propaganda é só da **RMS Corretora** — planos de saúde e seguros auto, residencial e empresarial em Cariacica/ES, WhatsApp (27) 99809-8339, [rmscorretora.com.br](https://rmscorretora.com.br) — com o **logo oficial da RMS**, sempre com selo PUBLICIDADE, de dois jeitos:
@@ -42,7 +46,7 @@ Este app é distribuído por **APK direto, fora da Play Store**. O motivo: as re
 2. **Permita a instalação** — abra o arquivo baixado. O Android vai avisar que ele veio de fora da loja: toque em Configurações, ligue **"Permitir desta fonte"** e volte para instalar. Isso é normal para app fora da Play Store.
 3. **Monte sua biblioteca** — abra o CarFree: YouTube, canais ao vivo e outros já vêm prontos, com o ícone original de cada serviço. Toque em "Adicionar atalho" para colocar os seus sites e faça login nas suas contas uma vez, aqui no celular.
 4. **Conecte o celular ao carro** — carro ligado e parado (no P), conecte do jeito que você já usa o Android Auto: cabo USB ou sem fio, se o seu carro tiver.
-5. **Ative o CarFree na multimídia** — na tela do carro, abra a lista de aplicativos do Android Auto e procure o CarFree. **Atenção:** em carro real, o Android Auto só mostra apps feitos com a Car App Library quando instalados de fonte confiável, como o Google Play (inclusive Internal App Sharing ou teste interno). Instalado pelo APK, ele pode não aparecer, e a opção "Fontes desconhecidas" [não vale para esse tipo de app](https://developer.android.com/training/cars/testing).
+5. **Libere e abra no carro** — no app, em **Instalar no carro**, toque em **Liberar no carro** e confirme. O CarFree se reinstala declarando a Play Store como origem, porque o Android Auto só lista apps instalados assim; ele **não** foi revisado pela Play Store. Os atalhos continuam. Depois reconecte o celular e procure o CarFree no Android Auto. As atualizações feitas pelo próprio app mantêm essa marcação.
 6. **Toque e assista** — na multimídia, toque no atalho: ele abre no CarFree do celular, na página certa, e da próxima vez continua de onde você parou. Com o carro andando, quem opera é o passageiro.
 
 > **Limitação honesta do Android oficial:** a biblioteca oficial do Android Auto (Car App Library) não tem template de WebView/vídeo, então **vídeo projetado direto na multimídia e celular como controle remoto/mouse do carro não são possíveis pelo caminho oficial**. Quem promete isso usa atalhos não oficiais que quebram a cada atualização do Android Auto. O CarFree entrega o melhor equivalente estável: biblioteca completa na tela do carro + abertura imediata no celular, continuando de onde você parou.

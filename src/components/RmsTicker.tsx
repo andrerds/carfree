@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { cores } from '../theme/cockpit';
 
 /**
@@ -47,7 +47,9 @@ export default function RmsTicker() {
         />
       </View>
       <View style={styles.selo}><Text style={styles.seloTexto}>PUBLICIDADE</Text></View>
-      <View style={styles.recorte}>
+      {/* A ScrollView dá largura livre ao letreiro; numa View o texto era cortado com "…". */}
+      <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}
+        style={styles.recorte} pointerEvents="none">
         <Animated.View style={[styles.trilho, { transform: [{ translateX }] }]}>
           <Text
             numberOfLines={1}
@@ -58,7 +60,7 @@ export default function RmsTicker() {
           </Text>
           <Text numberOfLines={1} style={styles.texto}>{MENSAGEM}</Text>
         </Animated.View>
-      </View>
+      </ScrollView>
       <Text style={styles.seta}>›</Text>
     </Pressable>
   );

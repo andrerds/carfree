@@ -6,6 +6,7 @@
     "expo-asset": "~11.0.5",
     "expo-file-system": "~18.0.12",
     "expo-font": "~13.0.4",
+    "expo-intent-launcher": "~12.0.2",
     "expo-status-bar": "~2.0.0",
     "expo-system-ui": "~4.0.9",
     "react": "18.3.1",
@@ -28,5 +29,5 @@
     "typecheck": "tsc --noEmit",
     "ios": "expo run:ios"
   },
-  "version": "1.0.2"
+  "version": "1.1.0"
 }

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "pluto",
+    "name": "Pluto TV (grátis)",
+    "url": "https://pluto.tv"
+  },
+  {
+    "id": "cazetv",
+    "name": "CazéTV ao vivo",
+    "url": "https://www.youtube.com/@CazeTV/streams"
+  },
+  {
+    "id": "sbt",
+    "name": "SBT ao vivo",
+    "url": "https://www.youtube.com/@sbt/streams"
+  },
+  {
+    "id": "record",
+    "name": "Record ao vivo",
+    "url": "https://www.youtube.com/@record/streams"
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "url": "https://www.twitch.tv"
+  }
+]
