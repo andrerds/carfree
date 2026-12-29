@@ -40,10 +40,10 @@ const PASSOS = [
     titulo: 'Ative o CarFree na multimídia',
     texto:
       'Na tela do carro, abra a lista de aplicativos do Android Auto e procure o ' +
-      'CarFree. Se ele não aparecer: no celular, abra Configurações do Android Auto, ' +
-      'toque várias vezes em "Versão" até liberar o modo desenvolvedor, depois no menu ' +
-      'de três pontinhos abra "Configurações do desenvolvedor" e ligue "Fontes desconhecidas". ' +
-      'Volte à multimídia e o CarFree estará na lista.',
+      'CarFree. Atenção: num carro, o Android Auto só mostra este tipo de app quando ele ' +
+      'é instalado pelo Google Play (inclusive teste interno). Instalado pelo APK, pode ' +
+      'não aparecer, e a opção "Fontes desconhecidas" não resolve. No celular, o CarFree ' +
+      'funciona normalmente.',
   },
   {
     titulo: 'Toque e assista',
