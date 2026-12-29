@@ -1,17 +1,13 @@
 package br.com.rmscorretora.carfree.car
 
-import android.app.ActivityOptions
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.view.Display
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import android.graphics.BitmapFactory
 import androidx.car.app.model.CarIcon
@@ -29,10 +25,7 @@ private data class Atalho(val nome: String, val url: String)
  * gravado pelo app no celular sempre que a biblioteca muda. Sem dados
  * gravados (primeiro uso), usa a mesma lista padrão do app.
  *
- * Limitação honesta da Car App Library oficial: não existe template de
- * WebView/vídeo para Android Auto projetado. Ao tocar num atalho, abrimos
- * o site no app do celular (deep link carfree://abrir) e avisamos na
- * tela do carro. Use com o carro parado ou com o passageiro operando.
+ * Ao tocar num atalho, o site abre na própria tela do carro (NavegadorScreen).
  */
 class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
 
@@ -93,26 +86,7 @@ class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
   }
 
   private fun abrir(atalho: Atalho) {
-    val destino = Uri.Builder()
-      .scheme("carfree")
-      .authority("abrir")
-      .appendQueryParameter("url", atalho.url)
-      .appendQueryParameter("nome", atalho.nome)
-      .build()
-    val intent = Intent(Intent.ACTION_VIEW, destino).apply {
-      setPackage(carContext.packageName)
-      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    try {
-      // A tela do carro é um display virtual: sem apontar o display padrão,
-      // o Android nega a abertura da Activity com "Permission Denial ...
-      // launchDisplayId=<id do carro>". Forçamos a tela do celular.
-      val opcoes = ActivityOptions.makeBasic().apply { launchDisplayId = Display.DEFAULT_DISPLAY }
-      carContext.startActivity(intent, opcoes.toBundle())
-    } catch (e: Exception) {
-      // Alguns hosts bloqueiam abrir activity a partir do carro: só avisamos.
-    }
-    screenManager.push(AvisoScreen(carContext, atalho.nome))
+    screenManager.push(NavegadorScreen(carContext, atalho.url))
   }
 
   private fun lerAtalhos(): List<Atalho> {
@@ -148,19 +122,5 @@ class BibliotecaScreen(carContext: CarContext) : Screen(carContext) {
       Atalho("Dailymotion", "https://www.dailymotion.com"),
       Atalho("Spotify", "https://open.spotify.com"),
     )
-  }
-}
-
-class AvisoScreen(carContext: CarContext, private val nome: String) : Screen(carContext) {
-  override fun onGetTemplate(): Template {
-    return MessageTemplate.Builder(
-      "Abrindo “$nome” no celular.\n\n" +
-        "Use com o carro parado ou deixe o passageiro operar. " +
-        "Dirigir exige atenção total.\n\n" +
-        "💜 RMS Corretora — rmscorretora.com.br • WhatsApp (27) 99809-8339"
-    )
-      .setTitle("CarFree")
-      .setHeaderAction(Action.BACK)
-      .build()
   }
 }
