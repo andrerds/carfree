@@ -72,6 +72,7 @@ const val URL_INICIO = "https://inicio.carfree/"
 /** Preferências do app no celular; o carro lê e grava aqui. */
 private const val PREFS = "carfree"
 private const val CHAVE_DESKTOP = "modo_desktop"
+private const val CHAVE_PREENCHER = "preencher_video"
 /** Última página vista no carro, para o cartão "Continuar assistindo". */
 const val CHAVE_ULTIMO = "ultimo_json"
 
@@ -124,6 +125,24 @@ private const val RETOMAR_VIDEO = """
 })();
 """
 
+/**
+ * Liga ou desliga o "Preencher": o vídeo em tela cheia cobre a área toda,
+ * cortando as bordas. Vídeo dentro de iframe de outro site não é alcançado.
+ */
+private fun jsPreencher(ligado: Boolean) = """
+(function () {
+  var s = document.getElementById('carfree-preencher');
+  if (!$ligado) { if (s) s.remove(); return; }
+  if (s) return;
+  s = document.createElement('style');
+  s.id = 'carfree-preencher';
+  s.textContent = ':fullscreen video, video:fullscreen { position: fixed !important;' +
+    'left: 0 !important; top: 0 !important; width: 100vw !important;' +
+    'height: 100vh !important; transform: none !important; object-fit: cover !important }';
+  document.head.appendChild(s);
+})();
+"""
+
 /** Avisa o app quando a pessoa toca num campo de texto da página. */
 private const val OUVIR_CAMPOS = """
 (function () {
@@ -170,6 +189,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   private var largura = 0
   private var altura = 0
   private var telaCheia: View? = null
+  private var botaoPreencher: Button? = null
   private var movendo = false
   private var semPermissao =
     carContext.checkSelfPermission(PERMISSAO_VELOCIDADE) != PackageManager.PERMISSION_GRANTED
@@ -322,11 +342,32 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     }
   }
 
+  private fun preenchendo() =
+    carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CHAVE_PREENCHER, false)
+
+  /** O rótulo do botão diz o que o toque vai fazer. */
+  private fun aplicarPreencher() {
+    val ligado = preenchendo()
+    botaoPreencher?.text = if (ligado) "Ajustar" else "Preencher"
+    web?.evaluateJavascript(jsPreencher(ligado), null)
+  }
+
+  private fun alternarPreencher() {
+    carContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .edit().putBoolean(CHAVE_PREENCHER, !preenchendo()).apply()
+    aplicarPreencher()
+  }
+
   @SuppressLint("SetJavaScriptEnabled")
   override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
     val surface = surfaceContainer.surface ?: return
     superficie = surfaceContainer
     desmontar()
+    // Tela nova (expandir ou mudar de layout): a área visível antiga não vale
+    // mais para o novo tamanho; o host manda outra em seguida.
+    if (largura != surfaceContainer.width || altura != surfaceContainer.height) {
+      areaVisivel = null
+    }
     val virtual = carContext.getSystemService(DisplayManager::class.java).createVirtualDisplay(
       "carfree-carro",
       surfaceContainer.width,
@@ -401,9 +442,15 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       private var fechar: CustomViewCallback? = null
 
       override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+        telaCheia?.let { frame.removeView(it) }
         telaCheia = view
+        fechar?.onCustomViewHidden()
         fechar = callback
-        frame.addView(view, 1)
+        teclado?.visibility = View.GONE
+        // Ocupa toda a área desenhável, acima do WebView.
+        frame.addView(view, 1, FrameLayout.LayoutParams(-1, -1))
+        botaoPreencher?.visibility = View.VISIBLE
+        aplicarPreencher()
       }
 
       override fun onHideCustomView() {
@@ -411,6 +458,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         telaCheia = null
         fechar?.onCustomViewHidden()
         fechar = null
+        botaoPreencher?.visibility = View.GONE
       }
     }
     // Aviso de vídeo em movimento: só avisa e pede a liberação. O botão é de
@@ -439,6 +487,12 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
           gravity = Gravity.CENTER_HORIZONTAL
         },
       )
+    }
+    // Só aparece na tela cheia (a barra do carro já tem o máximo de botões).
+    val preencher = Button(p.context).apply {
+      alpha = 0.6f
+      visibility = View.GONE
+      setOnClickListener { alternarPreencher() }
     }
     // Barra de carregamento: mostra que o toque funcionou, em vez de tela preta.
     val carregandoPainel = LinearLayout(p.context).apply {
@@ -488,6 +542,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     frame.addView(w)
     frame.addView(teclas, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
     frame.addView(avisoPermissao, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+    frame.addView(preencher, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
     frame.addView(carregandoPainel, FrameLayout.LayoutParams(-1, -1))
     frame.addView(painel, FrameLayout.LayoutParams(-1, -1))
     p.setContentView(frame)
@@ -498,6 +553,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     aviso = painel
     teclado = teclas
     carregando = carregandoPainel
+    botaoPreencher = preencher
     permissao = avisoPermissao
     aplicarAreaVisivel()
     // Se o carro recriou a tela, a página continua onde estava. A tela de
@@ -509,13 +565,27 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   /** A Surface é maior que o que aparece: o host cobre parte dela com a interface dele. */
   override fun onVisibleAreaChanged(visibleArea: Rect) {
     areaVisivel = Rect(visibleArea)
+    // O host pode aumentar a área sem recriar a Surface: cresce a tela virtual.
+    val nl = maxOf(largura, visibleArea.right)
+    val na = maxOf(altura, visibleArea.bottom)
+    if (nl > largura || na > altura) {
+      largura = nl
+      altura = na
+      tela?.resize(largura, altura, superficie?.dpi ?: 160)
+      apresentacao?.window?.setLayout(largura, altura)
+    }
     aplicarAreaVisivel()
   }
 
   private fun aplicarAreaVisivel() {
-    val area = areaVisivel ?: return
-    if (area.isEmpty) return
-    raiz?.setPadding(area.left, area.top, largura - area.right, altura - area.bottom)
+    val frame = raiz ?: return
+    val area = areaVisivel
+    // Área de um tamanho antigo não vale: sem padding, ocupa a tela toda.
+    if (area == null || area.isEmpty || area.right > largura || area.bottom > altura) {
+      frame.setPadding(0, 0, 0, 0)
+      return
+    }
+    frame.setPadding(area.left, area.top, largura - area.right, altura - area.bottom)
   }
 
   override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
@@ -588,6 +658,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     carregando = null
     permissao = null
     telaCheia = null
+    botaoPreencher = null
     raiz = null
     apresentacao?.dismiss()
     apresentacao = null
