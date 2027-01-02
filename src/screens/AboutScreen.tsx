@@ -50,7 +50,7 @@ export default function AboutScreen({
         <Cartao titulo="Qual é a propaganda?">
           Só da RMS Corretora (planos de saúde e seguros, Cariacica/ES): uma faixa rolando embaixo
           das telas e um banner de 3 segundos ao voltar para o app, no máximo 1 vez a cada 15
-          minutos, sempre com selo PUBLICIDADE e toque abrindo rmscorretora.com.br. Nenhum anúncio
+          minutos (no carro, a cada troca de atalho), sempre com selo PUBLICIDADE. Nenhum anúncio
           de terceiros, nenhum rastreamento, nenhuma venda de dados.
         </Cartao>
 

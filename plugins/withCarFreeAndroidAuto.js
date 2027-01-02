@@ -10,6 +10,7 @@ const ARQUIVOS_KOTLIN = [
   'NavegadorScreen.kt',
   'Busca.kt',
   'Teclado.kt',
+  'Publicidade.kt',
 ];
 
 /** Copia o módulo Android Auto (Kotlin) para o projeto Android gerado pelo prebuild. */
@@ -37,6 +38,11 @@ function withArquivosCar(config) {
       );
       const resDrawable = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/res/drawable');
       fs.mkdirSync(resDrawable, { recursive: true });
+      // Logo do banner da RMS na tela do carro.
+      fs.copyFileSync(
+        path.join(__dirname, '..', 'assets', 'rms-logo-claro.png'),
+        path.join(resDrawable, 'car_rms_logo.png'),
+      );
       // Ícones brancos da ActionStrip (o host só aceita ícone, exceto um botão de texto).
       const ICONES = {
         car_ic_atalhos: 'M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z',

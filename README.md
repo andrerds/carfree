@@ -28,7 +28,7 @@ O app não hospeda vídeo nenhum, não contorna login nem pagamento de ninguém 
 A propaganda é só da **RMS Corretora** — planos de saúde e seguros auto, residencial e empresarial em Cariacica/ES, WhatsApp (27) 99809-8339, [rmscorretora.com.br](https://rmscorretora.com.br) — com o **logo oficial da RMS**, sempre com selo PUBLICIDADE, de dois jeitos:
 
 1. Uma **faixa com scroll horizontal** embaixo das telas principais (toque abre o site da RMS).
-2. Um **banner de tela toda por 3 segundos** quando você volta para o app depois de trocar de app (some sozinho, tem botão de fechar, toque abre o site, no máximo 1 vez a cada 15 minutos para não irritar).
+2. Um **banner de tela toda por 3 segundos** quando você volta para o app depois de trocar de app (some sozinho, tem botão de fechar, toque abre o site, no máximo 1 vez a cada 15 minutos para não irritar). Na tela do carro ele aparece a cada troca de atalho e a cada volta ao CarFree; o toque só fecha.
 
 É isso que sustenta o projeto. Nenhum anúncio de terceiros, nenhum rastreamento, nenhuma venda de dados. Se você fizer um fork, pode trocar a propaganda — a licença MIT permite.
 

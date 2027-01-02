@@ -191,6 +191,10 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   private var telaCheia: View? = null
   private var botaoPreencher: Button? = null
   private var movendo = false
+  private var banner: View? = null
+  /** Até quando o banner fica; sobrevive à Surface ser recriada no retorno. */
+  private var bannerAte = 0L
+  private val esconderBanner = Runnable { fecharPublicidade() }
   private var semPermissao =
     carContext.checkSelfPermission(PERMISSAO_VELOCIDADE) != PackageManager.PERMISSION_GRANTED
 
@@ -224,6 +228,9 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       }
     })
     if (semPermissao) pedirPermissao() else ouvirVelocidade()
+    // Trocou de atalho: o primeiro da conexão abre direto.
+    if (jaAbriuAtalho) mostrarPublicidade()
+    jaAbriuAtalho = true
   }
 
   /** Pede a permissão de novo; o pedido aparece no celular. Não trava nada. */
@@ -560,6 +567,31 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     // busca sempre abre limpa, com o campo vazio.
     carregar(w, if (url == URL_INICIO) URL_INICIO else paginaAtual?.takeIf { it.first == url }?.second ?: url)
     atualizarAviso()
+    desenharPublicidade()
+  }
+
+  fun mostrarPublicidade() {
+    bannerAte = SystemClock.uptimeMillis() + PUBLICIDADE_MS
+    desenharPublicidade()
+  }
+
+  private fun desenharPublicidade() {
+    val frame = raiz ?: return
+    val resta = bannerAte - SystemClock.uptimeMillis()
+    if (resta <= 0) return
+    banner?.let { frame.removeView(it) }
+    banner = criarBanner(frame.context, ::fecharPublicidade).also {
+      frame.addView(it, FrameLayout.LayoutParams(-1, -1))
+    }
+    main.removeCallbacks(esconderBanner)
+    main.postDelayed(esconderBanner, resta)
+  }
+
+  private fun fecharPublicidade() {
+    bannerAte = 0L
+    main.removeCallbacks(esconderBanner)
+    banner?.let { raiz?.removeView(it) }
+    banner = null
   }
 
   /** A Surface é maior que o que aparece: o host cobre parte dela com a interface dele. */
@@ -650,6 +682,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
 
   private fun desmontar() {
     main.removeCallbacks(soltar)
+    main.removeCallbacks(esconderBanner)
+    banner = null
     arrastoInicio = 0L
     web?.destroy()
     web = null
@@ -723,5 +757,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
      * (mudança de layout); com isto ela volta na mesma página do site.
      */
     private var paginaAtual: Pair<String, String>? = null
+
+    /** Zerado a cada conexão com o carro (CarFreeSession). */
+    var jaAbriuAtalho = false
   }
 }
