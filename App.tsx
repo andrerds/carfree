@@ -6,7 +6,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import BrowserScreen from './src/screens/BrowserScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import InstallScreen from './src/screens/InstallScreen';
-import { instalar, Release, ultimaRelease } from './src/data/atualizacao';
+import { instalar, Release, SEM_PERMISSAO, ultimaRelease } from './src/data/atualizacao';
 import RmsSplash, { SPLASH_INTERVALO_MINIMO_MS } from './src/components/RmsSplash';
 import {
   atualizarCanais, DEFAULT_SHORTCUTS, loadShortcuts, normalizeUrl, saveShortcuts, Shortcut,
@@ -25,8 +25,9 @@ function oferecerAtualizacao(release: Release) {
     { text: 'Depois', style: 'cancel' },
     {
       text: 'Atualizar',
-      onPress: () => instalar(release).catch(() =>
-        Alert.alert('Não deu para atualizar', 'Confira a internet e tente de novo.')),
+      onPress: () => instalar(release).catch((e: Error) =>
+        Alert.alert('Não deu para atualizar',
+          e.message === SEM_PERMISSAO ? e.message : 'Confira a internet e tente de novo.')),
     },
   ]);
 }

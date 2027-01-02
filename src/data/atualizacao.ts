@@ -1,7 +1,11 @@
 import * as FileSystem from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
+import { canInstall } from '../../modules/carfree-sync/src';
 import { maisNova } from './versao';
 
+export const SEM_PERMISSAO =
+  'Ligue "Permitir desta fonte" para o CarFree e toque em atualizar de novo.';
+const PACOTE: string = require('../../app.json').expo.android.package;
 const VERSAO_ATUAL: string = require('../../package.json').version;
 const API = 'https://api.github.com/repos/andrerds/carfree/releases/latest';
 const PREFIXO_APK = 'https://github.com/andrerds/carfree/releases/download/';
@@ -38,6 +42,14 @@ export async function instalar(release: Release): Promise<void> {
   // (ex.: APK de teste), "Liberar no carro" apagaria as correções novas.
   if (maisNova(VERSAO_ATUAL, release.versao)) {
     throw new Error(`release ${release.versao} é anterior à instalada ${VERSAO_ATUAL}`);
+  }
+  // Pedir a permissão antes: quando é o instalador que pede, ele descarta a
+  // atualização na volta das configurações e nada acontece.
+  if (!canInstall()) {
+    await IntentLauncher.startActivityAsync('android.settings.MANAGE_UNKNOWN_APP_SOURCES', {
+      data: `package:${PACOTE}`,
+    });
+    if (!canInstall()) throw new Error(SEM_PERMISSAO);
   }
   const destino = `${FileSystem.cacheDirectory}carfree-${release.versao}.apk`;
   const { status } = await FileSystem.downloadAsync(release.apk, destino);

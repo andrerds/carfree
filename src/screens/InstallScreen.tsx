@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { instalar, ultimaRelease } from '../data/atualizacao';
+import { instalar, SEM_PERMISSAO, ultimaRelease } from '../data/atualizacao';
 import { installSource } from '../../modules/carfree-sync/src';
 import RmsTicker from '../components/RmsTicker';
 import { cores, raio } from '../theme/cockpit';
@@ -93,6 +93,10 @@ export default function InstallScreen({ onClose }: { onClose: () => void }) {
                 if (!release) throw new Error('sem rede');
                 await instalar(release);
               } catch (e) {
+                if (e instanceof Error && e.message === SEM_PERMISSAO) {
+                  Alert.alert('Não deu para liberar', e.message);
+                  return;
+                }
                 Alert.alert(
                   'Não deu para liberar',
                   e instanceof Error && e.message.includes('anterior')

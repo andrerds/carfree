@@ -23,6 +23,12 @@ class CarFreeSyncModule : Module() {
         .apply()
     }
 
+    // "Permitir desta fonte" ligado? Sem isso o instalador perde a atualização.
+    Function("canInstall") {
+      val context = appContext.reactContext ?: return@Function true
+      Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+    }
+
     // Diagnóstico para o teste no carro: quem o Android registrou como
     // instalador. O Android Auto só lista app templated cuja origem é
     // confiável; mostrar isso na tela evita chute quando não aparece.

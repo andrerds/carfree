@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 interface NativeSync {
   setShortcutsJson(json: string): void;
   installSource(): string;
+  canInstall(): boolean;
 }
 
 const nativeModule = requireOptionalNativeModule<NativeSync>('CarFreeSync');
@@ -23,4 +24,9 @@ export function installSource(): string {
   } catch {
     return 'desconhecida';
   }
+}
+
+/** A pessoa já permitiu que o CarFree instale atualizações? */
+export function canInstall(): boolean {
+  return nativeModule?.canInstall?.() ?? true;
 }
