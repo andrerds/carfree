@@ -482,6 +482,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       setBackgroundColor(Color.argb(230, 0, 0, 0))
       setPadding(56, 56, 56, 56)
       isClickable = true
+      // Acima do banner: "Liberar vídeo" nunca fica coberto.
+      elevation = 48f
       visibility = View.GONE
       addView(texto, LinearLayout.LayoutParams(-1, -2))
       addView(
