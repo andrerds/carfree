@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.Screen
+import androidx.car.app.ScreenManager
 import androidx.car.app.Session
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -14,13 +15,13 @@ class CarFreeSession : Session() {
   private var saiu = false
 
   init {
-    NavegadorScreen.jaAbriuAtalho = false
     lifecycle.addObserver(object : DefaultLifecycleObserver {
       override fun onStart(owner: LifecycleOwner) {
         // Depois que as telas terminam de voltar.
         Handler(Looper.getMainLooper()).post {
           if (saiu && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            publicarNoRetorno(carContext)
+            (carContext.getCarService(ScreenManager::class.java).top as? NavegadorScreen)
+              ?.mostrarPublicidade()
           }
         }
       }
@@ -31,5 +32,5 @@ class CarFreeSession : Session() {
     })
   }
 
-  override fun onCreateScreen(intent: Intent): Screen = BibliotecaScreen(carContext)
+  override fun onCreateScreen(intent: Intent): Screen = NavegadorScreen(carContext)
 }

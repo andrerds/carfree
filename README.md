@@ -20,6 +20,7 @@ O app não hospeda vídeo nenhum, não contorna login nem pagamento de ninguém 
 - **Android Auto**: a mesma biblioteca aparece na tela do carro; tocar abre o site ali mesmo, num navegador próprio com teclado (maiúsculas, símbolos e acentos), barra de carregamento, **recarregar** e **versão computador ou celular**. Tem também **Site ou busca** (digita o endereço ou o que quer ver, sem precisar de atalho) e o cartão **Continuar**, que volta à última página vista no carro.
 
 - **Compartilhar para o CarFree**: no YouTube (ou outro app), toque em "Compartilhar", escolha CarFree e confirme.
+- **Cockpit na tela do carro**: velocidade e hora à esquerda, todos os atalhos numa tela só e o letreiro da RMS embaixo.
 - **Atualização dentro do app**: ele consulta as releases deste repositório e avisa quando há versão nova.
 - **Canais atualizáveis**: a lista ao vivo vem de [`canais.json`](canais.json), sem precisar instalar APK novo.
 

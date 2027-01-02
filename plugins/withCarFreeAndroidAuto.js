@@ -6,7 +6,8 @@ const PACOTE = 'br.com.rmscorretora.carfree.car';
 const ARQUIVOS_KOTLIN = [
   'CarFreeCarAppService.kt',
   'CarFreeSession.kt',
-  'BibliotecaScreen.kt',
+  'Casa.kt',
+  'Painel.kt',
   'NavegadorScreen.kt',
   'Busca.kt',
   'Teclado.kt',
@@ -22,6 +23,8 @@ function withArquivosCar(config) {
         cfg.modRequest.platformProjectRoot,
         'app/src/main/java/br/com/rmscorretora/carfree/car',
       );
+      // Sem sobras de arquivos que saíram do módulo.
+      fs.rmSync(destino, { recursive: true, force: true });
       fs.mkdirSync(destino, { recursive: true });
       for (const arquivo of ARQUIVOS_KOTLIN) {
         fs.copyFileSync(path.join(__dirname, 'android-auto', arquivo), path.join(destino, arquivo));
@@ -42,6 +45,11 @@ function withArquivosCar(config) {
       fs.copyFileSync(
         path.join(__dirname, '..', 'assets', 'rms-logo-claro.png'),
         path.join(resDrawable, 'car_rms_logo.png'),
+      );
+      // Versão de assinatura escura, para o letreiro amarelo.
+      fs.copyFileSync(
+        path.join(__dirname, '..', 'assets', 'rms-logo.png'),
+        path.join(resDrawable, 'car_rms_logo_escuro.png'),
       );
       // Ícones brancos da ActionStrip (o host só aceita ícone, exceto um botão de texto).
       const ICONES = {

@@ -55,6 +55,9 @@ private const val AVISO_MOVIMENTO =
   "Carro em movimento.\n\nO vídeo é para os passageiros. Dirigir exige atenção total."
 private const val LIBERAR = "Liberar vídeo"
 
+private const val LARGURA_TRILHO = 130
+private const val ALTURA_LETREIRO = 50
+
 /** Texto enquanto a página carrega, para o toque não virar tela preta. */
 private const val ABRINDO = "Abrindo…"
 
@@ -81,7 +84,7 @@ private val HTML_INICIO = """
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   html,body{margin:0;height:100%;background:#0f1118;color:#fff;font-family:sans-serif}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  body{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:24px}
   h1{font-size:26px;font-weight:600;margin:0}
   p{font-size:15px;color:#9aa0b4;margin:0;max-width:70%;text-align:center}
   input{width:70%;max-width:640px;font-size:22px;padding:14px 18px;border-radius:10px;
@@ -168,8 +171,7 @@ private const val OUVIR_CAMPOS = """
  * avisa e pede a liberação. Quem libera é o passageiro, no botão da tela;
  * depois disso o vídeo toca normalmente. O app nunca bloqueia o vídeo.
  */
-class NavegadorScreen(carContext: CarContext, private val url: String) :
-  Screen(carContext), SurfaceCallback {
+class NavegadorScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
 
   private val main = Handler(Looper.getMainLooper())
   private var tela: VirtualDisplay? = null
@@ -177,7 +179,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   private var raiz: FrameLayout? = null
   private var web: WebView? = null
   private var aviso: View? = null
-  /** Passageiro já liberou o vídeo nesta tela: o aviso não volta. */
+  /** Passageiro já liberou o vídeo deste atalho: o aviso não volta. */
   private var liberado = false
   private var carregando: View? = null
   private var permissao: View? = null
@@ -191,6 +193,15 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   private var telaCheia: View? = null
   private var botaoPreencher: Button? = null
   private var movendo = false
+  /** O que está na tela: os atalhos ([URL_CASA]) ou a página atual do site. */
+  private var atual = URL_CASA
+  private var limparHistorico = false
+  private var jaAbriuAtalho = false
+  private var kmh = "--"
+  private var trilho: View? = null
+  private var letreiro: View? = null
+  private var velocimetro: TextView? = null
+  private var pilula: TextView? = null
   private var banner: View? = null
   /** Até quando o banner fica; sobrevive à Surface ser recriada no retorno. */
   private var bannerAte = 0L
@@ -208,6 +219,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     val ms = if (valor.status == CarValue.STATUS_SUCCESS) valor.value else null
     // Carro que não informa velocidade não gera aviso; limiar de 1 m/s ignora ruído.
     movendo = ms != null && Math.abs(ms) > 1f
+    kmh = if (ms == null) "--" else Math.round(Math.abs(ms) * 3.6f).toString()
+    mostrarVelocidade()
     atualizarAviso()
   }
 
@@ -228,9 +241,6 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       }
     })
     if (semPermissao) pedirPermissao() else ouvirVelocidade()
-    // Trocou de atalho: o primeiro da conexão abre direto.
-    if (jaAbriuAtalho) mostrarPublicidade()
-    jaAbriuAtalho = true
   }
 
   /** Pede a permissão de novo; o pedido aparece no celular. Não trava nada. */
@@ -255,40 +265,85 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
   }
 
   override fun onGetTemplate(): Template {
-    val voltar = Action.Builder().setTitle("Voltar").setOnClickListener {
-      val w = web
-      when {
-        telaCheia != null -> w?.webChromeClient?.onHideCustomView()
-        w != null && w.canGoBack() -> w.goBack()
-        else -> screenManager.pop()
-      }
-    }.build()
-    // "Voltar" anda no histórico do site.
     val recarregar = Action.Builder()
       .setIcon(icone("car_ic_recarregar"))
-      .setOnClickListener { recarregarPagina() }
+      .setOnClickListener { if (atual == URL_CASA) irParaCasa() else recarregarPagina() }
       .build()
-    val versao = Action.Builder()
-      .setIcon(icone("car_ic_computador"))
-      .setOnClickListener { alternarVersao() }
-      .build()
-    // Este vai direto para a biblioteca.
-    val atalhos = Action.Builder()
-      .setIcon(icone("car_ic_atalhos"))
-      .setOnClickListener { screenManager.pop() }
-      .build()
+    val barra = ActionStrip.Builder()
+    // Nos atalhos só faz sentido recarregar a lista.
+    if (atual == URL_CASA) {
+      barra.addAction(recarregar)
+    } else {
+      val voltar = Action.Builder().setTitle("Voltar").setOnClickListener { voltar() }.build()
+      val versao = Action.Builder()
+        .setIcon(icone("car_ic_computador"))
+        .setOnClickListener { alternarVersao() }
+        .build()
+      val atalhos = Action.Builder()
+        .setIcon(icone("car_ic_atalhos"))
+        .setOnClickListener { irParaCasa() }
+        .build()
+      barra.addAction(voltar).addAction(recarregar).addAction(versao).addAction(atalhos)
+    }
     return NavigationTemplate.Builder()
-      .setActionStrip(
-        ActionStrip.Builder()
-          .addAction(voltar)
-          .addAction(recarregar)
-          .addAction(versao)
-          .addAction(atalhos)
-          .build(),
-      )
+      .setActionStrip(barra.build())
       // PAN é o que faz o host entregar os gestos de rolagem.
       .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
       .build()
+  }
+
+  /** "Voltar" anda no histórico do site e, no começo dele, volta aos atalhos. */
+  private fun voltar() {
+    val w = web ?: return
+    // Site ainda carregando: o histórico antigo aponta para a lista de atalhos.
+    val anterior = w.copyBackForwardList().run { getItemAtIndex(currentIndex - 1)?.url }
+    when {
+      telaCheia != null -> w.webChromeClient?.onHideCustomView()
+      w.canGoBack() && anterior != URL_CASA -> w.goBack()
+      else -> irParaCasa()
+    }
+  }
+
+  private fun irParaCasa() {
+    val w = web ?: return
+    if (telaCheia != null) w.webChromeClient?.onHideCustomView()
+    atual = URL_CASA
+    // Próximo atalho pergunta de novo, como em uma tela nova.
+    liberado = false
+    teclado?.visibility = View.GONE
+    aviso?.visibility = View.GONE
+    carregar(w, URL_CASA)
+    invalidate()
+  }
+
+  /** Abre um atalho; a partir do segundo da conexão, com o banner. */
+  private fun abrir(destino: String) {
+    val w = web ?: return
+    atual = destino
+    limparHistorico = true
+    carregando?.visibility = View.VISIBLE
+    carregar(w, destino)
+    invalidate()
+    if (jaAbriuAtalho) mostrarPublicidade()
+    jaAbriuAtalho = true
+  }
+
+  private fun mostrarVelocidade() {
+    velocimetro?.text = kmh
+    pilula?.text = "$kmh km/h"
+  }
+
+  /** Na tela cheia o vídeo ocupa tudo; a velocidade vira uma pílula. */
+  private fun ajustarTelaCheia(cheia: Boolean) {
+    trilho?.visibility = if (cheia) View.GONE else View.VISIBLE
+    letreiro?.visibility = if (cheia) View.GONE else View.VISIBLE
+    pilula?.visibility = if (cheia) View.VISIBLE else View.GONE
+    val painel = aviso ?: return
+    (painel.layoutParams as FrameLayout.LayoutParams).apply {
+      leftMargin = if (cheia) 0 else dp(painel.context, LARGURA_TRILHO)
+      bottomMargin = if (cheia) 0 else dp(painel.context, ALTURA_LETREIRO)
+    }
+    painel.requestLayout()
   }
 
   private fun icone(nome: String): CarIcon = CarIcon.Builder(
@@ -300,8 +355,10 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
 
   /** A página inicial é desenhada aqui; o resto é site de verdade. */
   private fun carregar(w: WebView, destino: String) {
-    if (destino == URL_INICIO) {
-      w.loadDataWithBaseURL(destino, HTML_INICIO, "text/html", "utf-8", null)
+    if (destino == URL_CASA) {
+      w.loadDataWithBaseURL(destino, htmlCasa(carContext), "text/html", "utf-8", destino)
+    } else if (destino == URL_INICIO) {
+      w.loadDataWithBaseURL(destino, HTML_INICIO, "text/html", "utf-8", destino)
     } else {
       w.loadUrl(destino)
     }
@@ -312,7 +369,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
    * O título vem do próprio site; se não vier, fica o endereço.
    */
   private fun salvarUltimoLugar(endereco: String, w: WebView) {
-    if (endereco == URL_INICIO || !endereco.startsWith("http")) return
+    if (endereco == URL_INICIO || endereco == URL_CASA || !endereco.startsWith("http")) return
     w.evaluateJavascript("document.title") { valor ->
       val titulo = try {
         org.json.JSONArray("[$valor]").optString(0)
@@ -388,6 +445,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     altura = surfaceContainer.height
     val p = Presentation(carContext, virtual.display)
     val frame = FrameLayout(p.context).apply { setBackgroundColor(Color.BLACK) }
+    val meio = FrameLayout(p.context)
     val w = WebView(p.context)
     w.settings.javaScriptEnabled = true
     w.settings.domStorageEnabled = true
@@ -413,7 +471,13 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
 
       override fun onPageFinished(view: WebView, endereco: String) {
         carregando?.visibility = View.GONE
-        paginaAtual = url to endereco
+        // Fim atrasado de um site não pode tirar a tela dos atalhos.
+        if (atual != URL_CASA && endereco != URL_CASA) atual = endereco
+        // O fim atrasado da própria lista não pode gastar a limpeza.
+        if (limparHistorico && endereco != URL_CASA) {
+          limparHistorico = false
+          view.clearHistory()
+        }
         view.evaluateJavascript(OUVIR_CAMPOS, null)
         salvarUltimoLugar(endereco, view)
         atualizarAviso()
@@ -445,24 +509,35 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
         }
       }
     }, "CarFreeBusca")
+    // Só a nossa página de atalhos usa; um site que chame é ignorado.
+    w.addJavascriptInterface(object {
+      @JavascriptInterface
+      fun abrir(destino: String) {
+        main.post {
+          if (web?.url == URL_CASA && destino.startsWith("http")) this@NavegadorScreen.abrir(destino)
+        }
+      }
+    }, "CarFreeCasa")
     w.webChromeClient = object : WebChromeClient() {
       private var fechar: CustomViewCallback? = null
 
       override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-        telaCheia?.let { frame.removeView(it) }
+        telaCheia?.let { meio.removeView(it) }
         telaCheia = view
         fechar?.onCustomViewHidden()
         fechar = callback
         teclado?.visibility = View.GONE
         // Ocupa toda a área desenhável, acima do WebView.
-        frame.addView(view, 1, FrameLayout.LayoutParams(-1, -1))
+        meio.addView(view, 1, FrameLayout.LayoutParams(-1, -1))
+        ajustarTelaCheia(true)
         botaoPreencher?.visibility = View.VISIBLE
         aplicarPreencher()
       }
 
       override fun onHideCustomView() {
-        telaCheia?.let { frame.removeView(it) }
+        telaCheia?.let { meio.removeView(it) }
         telaCheia = null
+        ajustarTelaCheia(false)
         fechar?.onCustomViewHidden()
         fechar = null
         botaoPreencher?.visibility = View.GONE
@@ -489,6 +564,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       addView(
         Button(p.context).apply {
           text = LIBERAR
+          destacar(this)
           setOnClickListener { liberarVideo() }
         },
         LinearLayout.LayoutParams(-2, -2).apply {
@@ -548,12 +624,41 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       visibility = if (semPermissao) View.VISIBLE else View.GONE
     }
     val teclas = criarTeclado(p.context, ::digitar).apply { visibility = View.GONE }
-    frame.addView(w)
+    val velocidadeGrande = TextView(p.context)
+    val velocidadeCheia = criarPilula(p.context)
+    val coluna = criarTrilho(p.context, velocidadeGrande)
+    val faixa = criarLetreiro(p.context)
+    meio.addView(w)
+    meio.addView(preencher, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+    meio.addView(
+      velocidadeCheia,
+      FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.BOTTOM).apply {
+        setMargins(24, 0, 0, 24)
+      },
+    )
+    meio.addView(avisoPermissao, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    meio.addView(carregandoPainel, FrameLayout.LayoutParams(-1, -1))
+    val linha = LinearLayout(p.context)
+    linha.addView(coluna, LinearLayout.LayoutParams(dp(p.context, LARGURA_TRILHO), -1))
+    linha.addView(meio, LinearLayout.LayoutParams(0, -1, 1f))
+    val pilha = LinearLayout(p.context).apply { orientation = LinearLayout.VERTICAL }
+    pilha.addView(linha, LinearLayout.LayoutParams(-1, 0, 1f))
+    pilha.addView(faixa, LinearLayout.LayoutParams(-1, dp(p.context, ALTURA_LETREIRO)))
+    frame.addView(pilha, FrameLayout.LayoutParams(-1, -1))
     frame.addView(teclas, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
-    frame.addView(avisoPermissao, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-    frame.addView(preencher, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
-    frame.addView(carregandoPainel, FrameLayout.LayoutParams(-1, -1))
-    frame.addView(painel, FrameLayout.LayoutParams(-1, -1))
+    // O aviso cobre o vídeo e deixa a velocidade à vista.
+    frame.addView(
+      painel,
+      FrameLayout.LayoutParams(-1, -1).apply {
+        leftMargin = dp(p.context, LARGURA_TRILHO)
+        bottomMargin = dp(p.context, ALTURA_LETREIRO)
+      },
+    )
+    trilho = coluna
+    letreiro = faixa
+    velocimetro = velocidadeGrande
+    pilula = velocidadeCheia
+    mostrarVelocidade()
     p.setContentView(frame)
     p.show()
     apresentacao = p
@@ -567,7 +672,7 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     aplicarAreaVisivel()
     // Se o carro recriou a tela, a página continua onde estava. A tela de
     // busca sempre abre limpa, com o campo vazio.
-    carregar(w, if (url == URL_INICIO) URL_INICIO else paginaAtual?.takeIf { it.first == url }?.second ?: url)
+    carregar(w, atual)
     atualizarAviso()
     desenharPublicidade()
   }
@@ -619,7 +724,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
       frame.setPadding(0, 0, 0, 0)
       return
     }
-    frame.setPadding(area.left, area.top, largura - area.right, altura - area.bottom)
+    // Sem recuo no topo: os botões do carro flutuam por cima do conteúdo.
+    frame.setPadding(area.left, 0, largura - area.right, altura - area.bottom)
   }
 
   override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
@@ -666,7 +772,8 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
 
   /** Mostra o aviso só enquanto o carro anda e o passageiro não liberou. */
   private fun atualizarAviso() {
-    val mostrar = movendo && !liberado
+    // Na lista de atalhos não há vídeo para avisar.
+    val mostrar = movendo && !liberado && atual != URL_CASA
     val painel = aviso ?: return
     painel.visibility = if (mostrar) View.VISIBLE else View.GONE
     if (!mostrar) return
@@ -696,6 +803,10 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     telaCheia = null
     botaoPreencher = null
     raiz = null
+    trilho = null
+    letreiro = null
+    velocimetro = null
+    pilula = null
     apresentacao?.dismiss()
     apresentacao = null
     tela?.release()
@@ -751,16 +862,5 @@ class NavegadorScreen(carContext: CarContext, private val url: String) :
     evento.source = InputDevice.SOURCE_TOUCHSCREEN
     raiz?.dispatchTouchEvent(evento)
     evento.recycle()
-  }
-
-  companion object {
-    /**
-     * Última página vista, por URL de origem. O carro às vezes recria a tela
-     * (mudança de layout); com isto ela volta na mesma página do site.
-     */
-    private var paginaAtual: Pair<String, String>? = null
-
-    /** Zerado a cada conexão com o carro (CarFreeSession). */
-    var jaAbriuAtalho = false
   }
 }
